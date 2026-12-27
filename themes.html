@@ -1,58 +1,64 @@
 ---
 layout: basic
+title: Bootswatch themes
+description: Summernote with the Bootswatch themes for Bootstrap 3.
+sitemap: false
 ---
 
 <div class="container">
   <div class="row">
-  <form class="form-horizontal" action="#">
+    <form class="form-horizontal" action="#">
       <div class="form-group">
-        <label for="select" class="col-lg-2 control-label">Themes</label>
+        <label for="select" class="col-lg-2 control-label">Theme</label>
         <div class="col-lg-10">
-          <select class="form-control" id="select">
-          </select>
+          <select class="form-control" id="select"></select>
         </div>
       </div>
       <div class="form-group">
-        <label for="textArea" class="col-lg-2 control-label">Textarea</label>
+        <label for="summernote" class="col-lg-2 control-label">Editor</label>
         <div class="col-lg-10">
-           <div id="summernote"></div>
+          <textarea id="summernote"></textarea>
         </div>
       </div>
-  </form>
+    </form>
   </div>
-</div><!-- /.container -->
+</div>
 <script>
-  var themes = {
-    "default": "//netdna.bootstrapcdn.com/bootstrap/3.3.5/css/bootstrap.css",
-    "cerulean" : "//bootswatch.com/3/cerulean/bootstrap.css",
-    "cosmo" : "//bootswatch.com/3/cosmo/bootstrap.css",
-    "cyborg" : "//bootswatch.com/3/cyborg/bootstrap.css",
-    "darkly" : "//bootswatch.com/3/darkly/bootstrap.css",
-    "flatly" : "//bootswatch.com/3/flatly/bootstrap.css",
-    "lumen" : "//bootswatch.com/3/lumen/bootstrap.css",
-    "paper" : "//bootswatch.com/3/paper/bootstrap.css",
-    "journal" : "//bootswatch.com/3/journal/bootstrap.css",
-    "readable" : "//bootswatch.com/3/readable/bootstrap.css",
-    "sandstone" : "//bootswatch.com/3/sandstone/bootstrap.css",
-    "simplex" : "//bootswatch.com/3/simplex/bootstrap.css",
-    "slate" : "//bootswatch.com/3/slate/bootstrap.css",
-    "spacelab" : "//bootswatch.com/3/spacelab/bootstrap.css",
-    "superhero" : "//bootswatch.com/3/superhero/bootstrap.css",
-    "united" : "//bootswatch.com/3/united/bootstrap.css",
-    "yeti" : "//bootswatch.com/3/yeti/bootstrap.css",
-  }
-  $(function () {
-    var $themesheet = $('<link href="'+themes['default']+'" rel="stylesheet" />')
-    $themesheet.appendTo('head');
-    var options = $.map(themes, function (url, theme) {
-      return '<option value="' + theme + '">' + theme + '</option>';
-    }).join('');
-    $('#select').html(options).on('change', function(){
-      $themesheet.attr('href', themes[$(this).val()]);
+  var themes = [
+    'cerulean', 'cosmo', 'cyborg', 'darkly', 'flatly', 'journal', 'lumen',
+    'paper', 'readable', 'sandstone', 'simplex', 'slate', 'spacelab',
+    'superhero', 'united', 'yeti'
+  ];
+  $(function() {
+    // The head of the page has Bootstrap itself. A theme replaces it, and has
+    // to stay in front of the styles of Summernote.
+    var $sheet = $('link[href*="/bootstrap@"]');
+    var original = $sheet.attr('href');
+    // the hash is that of the original
+    $sheet.removeAttr('integrity');
+
+    $('#select').append(new Option('default', ''));
+    $.each(themes, function(i, theme) {
+      $('#select').append(new Option(theme, theme));
     });
+    $('#select').on('change', function() {
+      var theme = $(this).val();
+      $sheet.attr('href', theme
+        ? '{{ site.cdn }}/bootswatch@3.4.1/' + theme + '/bootstrap.min.css'
+        : original);
+    });
+
     $('#summernote').summernote({
-      tabsize: 2,
-      height: 100
+      height: 100,
+      callbacks: {
+        onInit: function(layout) {
+          // the label cannot point to the editor, which is not a form control
+          layout.editable.attr('aria-label', 'Editor');
+        }
+      }
+    });
+    $('label[for="summernote"]').on('click', function() {
+      $('#summernote').summernote('focus');
     });
   });
 </script>
