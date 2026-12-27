@@ -52,6 +52,19 @@ test('works with the keyboard', async ({ page }) => {
   await expect(page).toHaveURL(target);
 });
 
+test('closes the phone menu when a result is on the same page', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/deep-dive/');
+  const menu = page.getByRole('button', { name: 'Menu' });
+  await menu.click();
+  const { input, options } = search(page);
+  await input.fill('height');
+  await options.first().click();
+  await expect(page).toHaveURL(/\/deep-dive\/#./);
+  await expect(menu).toHaveAttribute('aria-expanded', 'false');
+  await expect(input).toBeHidden();
+});
+
 test('leaves "/" to the editor', async ({ page }) => {
   await page.goto('/');
   const editable = page.locator('.note-editable').first();

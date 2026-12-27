@@ -16,6 +16,11 @@ $(function () {
     setOpen(!isOpen());
   });
 
+  // A search result on this page moves the page without leaving it.
+  $header.on('click', '.site-menu a', function () {
+    setOpen(false);
+  });
+
   $(document)
     .on('keydown', function (e) {
       if (e.key === 'Escape' && isOpen() && !e.isDefaultPrevented()) {
