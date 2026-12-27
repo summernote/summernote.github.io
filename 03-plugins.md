@@ -228,6 +228,7 @@ $(document).ready(function() {
       ],
       table: [
         ['add', ['addRowDown', 'addRowUp', 'addColLeft', 'addColRight']],
+        ['merge', ['mergeCells', 'splitCell']],
         ['delete', ['deleteRow', 'deleteCol', 'deleteTable']]
       ]
     }
@@ -283,7 +284,7 @@ $('#summernote').summernote({
 });
 {% endhighlight %}
 
-Summernote does not merge nested options. The plugin does it itself, so that the icon stays the default here.
+Summernote does not merge the nested options of a plugin. The plugin does it itself, so that the icon stays the default here.
 
 #### Functions {#the-plugin-functionality}
 
