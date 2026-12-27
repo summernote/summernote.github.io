@@ -9,6 +9,22 @@ menu: true
 
 This page is the reference for the options, API, callbacks and module system of Summernote {{ site.version }}. If you are new to Summernote, read [Getting started](/getting-started/) first.
 
+## What changed in 0.10.2
+
+These are the changes that you are most likely to notice when you update from 0.10.1:
+
+- `preventDefault()` in `onPaste` also stops an image file. If you call it for every paste, images can no longer be pasted. See [onPaste](#onpaste) for a way to keep them.
+- `disableDragAndDrop` refuses what is dropped from outside of the editor. See [Disable drag and drop](#disable-drag-and-drop).
+- `onCodeviewToggled` is also called for Esc, and the callbacks of the code view are called once for each change.
+- `prettifyHtml` keeps the line breaks in a `<pre>` and between words.
+- Links made by AutoLink follow `linkAddNoReferrer` and `linkAddNoOpener`.
+- Enter, paste and line commands keep `<section>`, `<figure>`, `<form>` and similar elements whole, and put paragraphs into them.
+- The toolbar works with the keyboard. Tab stops at it once, and the arrow keys move inside of it.
+- The `summernote.*` events also reach listeners added with `addEventListener`. If your page passes them on as native events itself, it now gets them twice.
+- The Bootstrap 5 and Lite versions have a [dark mode](#colors-and-dark-mode).
+
+The [release notes of v0.10.2](https://github.com/summernote/summernote/releases/tag/v0.10.2) list all the changes.
+
 ## What changed in 0.10.1
 
 These are the changes that you are most likely to notice when you update from 0.10.0:
@@ -1914,6 +1930,22 @@ $('.summernote').summernote({
   }
 });
 {% endhighlight %}
+
+## Colors and dark mode
+
+The Bootstrap 5 and Lite versions are dark inside an element with `data-bs-theme="dark"`, for example `<html data-bs-theme="dark">`. The editor does not follow the setting of the system.
+
+The colors are CSS custom properties. Set them on any element around the editor:
+
+{% highlight css %}
+.my-form {
+  --note-bar-bg: #eef3f8;     /* toolbar and status bar */
+  --note-border-color: #b6c4d2;
+  --note-focus-color: #0b5cad;
+}
+{% endhighlight %}
+
+The [list of the properties]({{ site.repository }}/blob/v{{ site.version }}/src/styles/summernote/README.md#colors) is next to the source of the styles. With Bootstrap, buttons, menus and dialogs have the colors of Bootstrap.
 
 ## Module system
 

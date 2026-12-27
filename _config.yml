@@ -11,7 +11,7 @@ github_username: summernote
 
 # Summernote settings. Change `version` on a release; the pages and the
 # snippets in the documentation build their URLs from these values.
-version: 0.10.1
+version: 0.10.2
 repository: "https://github.com/summernote/summernote"
 cdn: "https://cdn.jsdelivr.net/npm"
 jquery_version: 3.7.1
