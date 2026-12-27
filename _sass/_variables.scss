@@ -1,0 +1,26 @@
+/* Colours
+   Text colours reach 4.5:1 (WCAG AA) on $surface and $canvas.
+-------------------------------------------------- */
+$sea: #0a6c93; // navigation bar, links
+$sea-dark: #085574; // links on hover
+$sky: #57c3f5; // markers and other decoration, never text
+$coral: #c8373a; // the one main action of a view
+$coral-dark: #a92b2e;
+
+$ink: #42515f; // headings
+$text: #56626d; // body text
+$muted: #5b6b7a; // secondary text
+
+$surface: #ffffff;
+$canvas: #f0f3f9;
+$rule: #e3e8ee;
+
+$focus: #0a6c93;
+
+/* Sizes
+-------------------------------------------------- */
+$header-height: 80px;
+$header-height-xs: 50px;
+
+$screen-width-xs: 767px;
+$screen-width-sm: 1024px;
