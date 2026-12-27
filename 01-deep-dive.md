@@ -9,6 +9,20 @@ menu: true
 
 This page is the reference for the options, API, callbacks and module system of Summernote {{ site.version }}. If you are new to Summernote, read [Getting started](/getting-started/) first.
 
+## What changed in 0.10.1
+
+These are the changes that you are most likely to notice when you update from 0.10.0:
+
+- `tabDisable` now does what its name says, and its default is `true`. If you set it, use the opposite value to keep what you have. See [Tab key](#disable-tab).
+- Formatting writes the same HTML in every browser. Bold and the other toggles turn off only if all of the selection has them.
+- HTML from Word, Excel, Outlook, Google Docs and Google Sheets is cleaned when it is pasted. See [Pasting](#clean-paste).
+- Cells of a table can be selected with the mouse, merged and split. If you set `popover.table`, [add the two new buttons](#custom-toolbar-popover) to it.
+- Links to `javascript:` and `vbscript:` URLs are no longer created. See [XSS protection](#xss-protection-for-codeview).
+- `reset` also clears an editor that was made from a `<div>`. See [reset](#reset).
+- Undo has a separate step for `code(html)`, the code view, AutoLink, `replace`, a hint and resizing an image.
+
+The [release notes of v0.10.1](https://github.com/summernote/summernote/releases/tag/v0.10.1) list all the changes.
+
 ## What changed in 0.10.0
 
 These are the changes that you are most likely to notice when you update:
@@ -67,7 +81,7 @@ An object or array that you pass replaces the whole default value. For example, 
 | [`disableDragAndDrop`](#disable-drag-and-drop) | Boolean | not set | Turn off the drop area of the editor. |
 | `historyLimit` | Number | `200` | Maximum number of undo steps. |
 | `recordEveryKeystroke` | Boolean | `false` | Record an undo step for every key instead of for a stretch of typing. |
-| `textareaAutoSync` | Boolean | `true` | Has no effect in 0.10.0. A `<textarea>` always gets the content of its editor. |
+| `textareaAutoSync` | Boolean | `true` | Has no effect. A `<textarea>` always gets the content of its editor. |
 
 ### Toolbar and popovers {#options-toolbar}
 
@@ -91,7 +105,7 @@ An object or array that you pass replaces the whole default value. For example, 
 | Option | Type | Default | Meaning |
 |---|---|---|---|
 | [`styleTags`](#custom-styles) | Array | `['p', 'blockquote', 'pre', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6']` | Items of the style dropdown. |
-| `styleWithCSS` | Boolean | `false` | Let the browser format text with CSS instead of tags such as `<b>`. |
+| `styleWithCSS` | Boolean | `false` | Format text with CSS instead of tags such as `<b>` and `<font>`. |
 | [`fontNames`](#custom-fontnames) | Array | 11 common fonts | Items of the font dropdown. |
 | [`fontNamesIgnoreCheck`](#custom-fontnames) | Array | `[]` | Fonts to list without checking that they are installed. |
 | [`addDefaultFonts`](#custom-fontnames) | Boolean | `true` | Also list the fonts that the content uses. |
@@ -117,6 +131,7 @@ An object or array that you pass replaces the whole default value. For example, 
 | `acceptImageFileTypes` | String | `'image/*'` | The `accept` attribute of the file input in the image dialog. |
 | `maximumImageFileSize` | Number | `null` | Maximum size in bytes of an image that is added as a data URL. |
 | `allowClipboardImagePasting` | Boolean | `true` | Insert image files from the clipboard. |
+| [`cleanPaste`](#clean-paste) | Boolean | `true` | Clean HTML that is pasted from office applications. |
 | `disableResizeImage` | Boolean | not set | Do not resize images by dragging their corner. |
 | [`dialogsInBody`](#dialogs) | Boolean | `false` | Add the dialogs to `<body>` instead of the editor. |
 | [`dialogsFade`](#dialogs) | Boolean | `false` | Fade the dialogs in and out. |
@@ -127,8 +142,8 @@ An object or array that you pass replaces the whole default value. For example, 
 |---|---|---|---|
 | [`shortcuts`](#disable-shortcuts) | Boolean | `true` | Turn on the keyboard shortcuts of the editor. |
 | `keyMap` | Object | [settings.ts]({{ site.repository }}/blob/v{{ site.version }}/src/js/settings.ts) | The method to call for each shortcut, in `pc` and `mac`. |
-| [`tabDisable`](#disable-tab) | Boolean | `false` | `false`: Tab leaves the editor. `true`: Tab indents. |
-| [`tabSize`](#disable-tab) | Number | `4` | Number of spaces that Tab inserts. Used only with `tabDisable: true`. |
+| [`tabDisable`](#disable-tab) | Boolean | `true` | `true`: Tab leaves the editor. `false`: Tab indents. |
+| [`tabSize`](#disable-tab) | Number | `4` | Number of spaces that Tab inserts. Used only with `tabDisable: false`. |
 | [`blockquoteBreakingLevel`](#blockquote-breaking-level) | Number | `2` | How Enter leaves a quote: `0`, `1` or `2`. |
 | [`hint`](#hints-and-replacements) | Object or Array | not set | Suggestions while typing, such as mentions or emoji. |
 | [`hintMode`](#hints-and-replacements) | String | `'word'` | Match a hint with the last `'word'`, or with several `'words'`. |
@@ -265,6 +280,7 @@ $('#summernote').summernote({
     ],
     table: [
       ['add', ['addRowDown', 'addRowUp', 'addColLeft', 'addColRight']],
+      ['merge', ['mergeCells', 'splitCell']],
       ['delete', ['deleteRow', 'deleteCol', 'deleteTable']]
     ],
     air: [
@@ -514,21 +530,35 @@ $('#summernote').summernote({
 
 ### Tab key {#disable-tab}
 
-The `tabDisable` option works the other way round from what its name says:
+The `tabDisable` option sets whether the editor leaves the Tab key to the browser:
 
-- `tabDisable: false` (default): Tab and Shift+Tab leave the editor, as in other form fields.
-- `tabDisable: true`: Tab stays in the editor and inserts spaces. In a table, Tab and Shift+Tab go to the next and previous cell.
+- `tabDisable: true` (default): Tab and Shift+Tab leave the editor, as in other form fields.
+- `tabDisable: false`: Tab stays in the editor and inserts spaces. At the start of a list item, Tab and Shift+Tab change its level. In a table, they go to the next and previous cell.
 
-`tabSize` is the number of spaces. It has an effect only with `tabDisable: true`. With `tabSize: 0`, Tab leaves the editor except in a table.
+Up to 0.10.0, the two values worked the other way round, and the default was `false`.
+
+`tabSize` is the number of spaces. It has an effect only with `tabDisable: false`. With `tabSize: 0`, Tab leaves the editor except in a table.
 
 {% highlight javascript %}
 $('#summernote').summernote({
-  tabDisable: true,
+  tabDisable: false,
   tabSize: 2
 });
 {% endhighlight %}
 
 Users who work with the keyboard only cannot leave the editor with Tab when it indents. Keep the default unless you need the indentation.
+
+### Pasting {#clean-paste}
+
+HTML from Word, Excel, Outlook, Google Docs and Google Sheets is cleaned when it is pasted. Headings, lists, tables, links, colors and alignment stay. Fonts, font sizes and the widths of cells are removed. If the application offers a picture of the content as well, the HTML is used. Pictures in a Word document that are stored on the computer are not pasted.
+
+To leave pasting to the browser, set `cleanPaste` to `false`.
+
+{% highlight javascript %}
+$('#summernote').summernote({
+  cleanPaste: false
+});
+{% endhighlight %}
 
 ### Disable Spellchecking
 
@@ -560,13 +590,14 @@ The filter is on by default. `codeviewFilter` and `codeviewIframeFilter` are bot
 
 - **Leaving the code view and `pasteHTML`**: Summernote removes tags such as `<script>`, `<style>`, `<object>` and `<embed>`, event handlers such as `onerror`, `javascript:` URLs, `srcdoc`, and iframes from hosts that are not in the whitelist. The text inside a removed tag may stay.
 - **Dropped HTML**: Summernote first keeps only a list of allowed tags and attributes. Iframes, audio, video, SVG, form controls, `id` and `data-*` are removed. The filter of the code view applies as well.
+- **Links**: the link dialog, `createLink` and AutoLink do not create links to `javascript:` and `vbscript:` URLs.
 
 #### What is not filtered
 
 - The content that the editor starts with, and `$('#summernote').summernote('code', html)`. Sanitize HTML before you pass it to the editor.
 - What `$('#summernote').summernote('code')` returns while the code view is open. It is the raw text of the code view.
-- Nodes that you insert with `insertNode`, and the URLs of links that are made with the link dialog or `createLink`.
-- An ordinary paste. The browser inserts it, not Summernote.
+- Nodes that you insert with `insertNode`.
+- An ordinary paste. The browser inserts it, not Summernote. Only HTML from office applications is [cleaned](#clean-paste).
 
 #### Allow more iframes
 
@@ -594,7 +625,7 @@ If your regular expression does not remove `<script>`, Summernote takes it that 
 
 #### Do not turn the filter off
 
-With `codeviewFilter: false`, nothing is removed from the code view or `pasteHTML`. Scripts, event handlers and all iframes then run in the page of the user who edits. `codeviewIframeFilter: false` allows iframes from every host, and their pages can run scripts of their own. Do not use either of them with content that you do not fully trust.
+With `codeviewFilter: false`, nothing is removed from the code view or `pasteHTML`, and links may have `javascript:` URLs. Scripts, event handlers and all iframes then run in the page of the user who edits. `codeviewIframeFilter: false` allows iframes from every host, and their pages can run scripts of their own. Do not use either of them with content that you do not fully trust.
 
 <div id="api"></div>
 
@@ -712,16 +743,18 @@ if ($('#summernote').summernote('isEmpty')) {
 
 ### reset
 
-Return to the original content and remove all the undo steps.
+Empty the editor and remove all the undo steps.
 
 {% highlight javascript %}
 $('#summernote').summernote('reset');
 {% endhighlight %}
 
-The result depends on the original element. A `<div>` gets back the HTML that it had when the editor was created. A `<textarea>` becomes empty. To empty the editor in both cases, use `empty`, and `commit` if you also want to remove the undo steps:
+To return to the original content, keep it and set it again. `commit` removes the undo steps:
 
 {% highlight javascript %}
-$('#summernote').summernote('empty');
+var original = $('#summernote').summernote('code');
+
+$('#summernote').summernote('code', original);
 $('#summernote').summernote('commit');
 {% endhighlight %}
 
@@ -863,7 +896,7 @@ $('#summernote').summernote('formatPara');
 
 ### indent and outdent
 
-Indent or outdent the current paragraph.
+Indent or outdent the current paragraph. A list item moves into the item before it, or out of its list. The first item of a list cannot be indented.
 
 {% highlight javascript %}
 $('#summernote').summernote('indent');
@@ -974,6 +1007,15 @@ Insert a table.
 {% highlight javascript %}
 // @param {String} dimension - columns x rows
 $('#summernote').summernote('insertTable', '3x2'); // 3 columns, 2 rows
+{% endhighlight %}
+
+### mergeCells, splitCell
+
+Merge the selected cells of a table, or split a merged cell. Users select cells by dragging over them.
+
+{% highlight javascript %}
+$('#summernote').summernote('mergeCells');
+$('#summernote').summernote('splitCell');
 {% endhighlight %}
 
 ### insertText
