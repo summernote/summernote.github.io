@@ -1,1 +1,155 @@
-/* Search, see js/search.js */
+/* Search, see js/search.js
+-------------------------------------------------- */
+.site-search {
+  position: relative;
+  width: 200px;
+
+  // Keeps its place, so that the bar does not move when the script starts.
+  // Without JavaScript it stays invisible.
+  &:not(.is-ready) {
+    visibility: hidden;
+  }
+
+  // In the menu
+  @media screen and (max-width: $screen-width-sm) {
+    width: auto;
+  }
+}
+
+.site-search-input {
+  display: block;
+  width: 100%;
+  height: 34px;
+  padding: 0 32px 0 12px;
+  background: $surface;
+  border: 0;
+  border-radius: 3px;
+  color: $ink;
+  caret-color: $sea;
+  font-size: 14px;
+  font-weight: 400;
+
+  &::placeholder {
+    color: $muted;
+    opacity: 1;
+  }
+  &:focus {
+    outline: 2px solid $surface;
+    outline-offset: 2px;
+  }
+
+  @media screen and (max-width: $screen-width-sm) {
+    height: 44px;
+    padding-right: 12px;
+    font-size: 16px; // iOS zooms into smaller fields
+  }
+}
+
+.site-search-key {
+  position: absolute;
+  top: 7px;
+  right: 8px;
+  min-width: 20px;
+  padding: 2px 6px;
+  background: $surface;
+  border: 1px solid $rule;
+  border-radius: 3px;
+  box-shadow: none;
+  color: $muted;
+  font-size: 11px;
+  line-height: 14px;
+  text-align: center;
+  pointer-events: none;
+
+  .site-search-input:focus ~ & {
+    display: none;
+  }
+  @media screen and (max-width: $screen-width-sm) {
+    display: none;
+  }
+}
+
+.site-search-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 1000;
+  width: 420px;
+  max-width: calc(100vw - 32px);
+  max-height: 480px;
+  max-height: min(480px, calc(100vh - 100px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: $surface;
+  border: 1px solid $rule;
+  border-radius: 4px;
+  box-shadow: 0 8px 24px rgba($ink, 0.24);
+  font-weight: 400;
+  text-align: left;
+
+  @media screen and (max-width: $screen-width-sm) {
+    left: 0;
+    width: auto;
+    max-width: none;
+    max-height: min(480px, calc(100vh - 160px));
+  }
+}
+
+.site-search .site-search-message {
+  margin: 0;
+  padding: 10px 14px;
+  color: $muted;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+// Two classes, to win over the colours of the links in the header
+.site-search .site-search-result {
+  display: block;
+  padding: 10px 14px;
+  border-top: 1px solid $rule;
+  color: $text;
+  font-size: 13px;
+  line-height: 1.4;
+
+  &:hover,
+  &:focus {
+    background: $canvas;
+    color: $text;
+    text-decoration: none;
+  }
+  &[aria-selected="true"] {
+    background: $sea;
+    color: $surface;
+    // Visible with forced colours, where the background is not
+    outline: 2px solid transparent;
+    outline-offset: -2px;
+  }
+}
+
+.site-search-title,
+.site-search-place,
+.site-search-text {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.site-search-title {
+  padding: 0;
+  background: none;
+  color: $ink;
+  font-size: 15px;
+  font-weight: 500;
+  white-space: normal;
+}
+
+.site-search-place {
+  color: $sea;
+}
+
+.site-search .site-search-result[aria-selected="true"] {
+  .site-search-title,
+  .site-search-place {
+    color: inherit;
+  }
+}

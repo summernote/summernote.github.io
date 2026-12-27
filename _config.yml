@@ -33,6 +33,11 @@ exclude:
   - PRODUCT.md
   - README.md
   - tasks
+  - scripts
+  - test
+  - test-results
+  - package.json
+  - package-lock.json
   - Gemfile
   - Gemfile.lock
   - node_modules

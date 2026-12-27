@@ -1,0 +1,45 @@
+# Builds the site and checks the result: links, snippets, demos, layout on
+# phones and accessibility. See "Checks" in README.md.
+name: Check the site
+
+on:
+  pull_request:
+  push:
+    branches: ["main"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: "check-${{ github.ref }}"
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Setup Ruby
+        uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
+        with:
+          ruby-version: '3.4'
+          bundler-cache: true
+          cache-version: 0
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - name: Build with Jekyll
+        # As it is deployed. The checks block the ads and the analytics.
+        run: bundle exec jekyll build
+        env:
+          JEKYLL_ENV: production
+      - name: Install the dependencies of the checks
+        run: npm ci
+      - name: Install Chromium
+        run: npx playwright install --with-deps --only-shell chromium
+      - name: Run the checks
+        run: npm test

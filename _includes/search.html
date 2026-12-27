@@ -1,1 +1,29 @@
-{% comment %} Search field, see js/search.js {% endcomment %}
+{% comment %}
+Search of the documentation. js/search.js builds the results in the browser
+from the pages themselves. The form stays invisible until the script runs.
+Include it once per page: it has ids.
+{% endcomment %}
+<form class="site-search" role="search" data-baseurl="{{ site.baseurl }}">
+  <label class="sr-only" for="site-search-input">Search the documentation</label>
+  <input
+    class="site-search-input"
+    id="site-search-input"
+    type="text"
+    role="combobox"
+    placeholder="Search docs"
+    autocomplete="off"
+    autocapitalize="off"
+    spellcheck="false"
+    enterkeyhint="search"
+    aria-autocomplete="list"
+    aria-controls="site-search-results"
+    aria-expanded="false"
+    aria-keyshortcuts="/"
+  >
+  <kbd class="site-search-key" aria-hidden="true">/</kbd>
+  <p class="sr-only" role="status"></p>
+  <div class="site-search-panel" hidden>
+    <p class="site-search-message"></p>
+    <div id="site-search-results" role="listbox" aria-label="Search results"></div>
+  </div>
+</form>

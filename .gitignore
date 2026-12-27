@@ -32,3 +32,6 @@ Gemfile.lock
 .claude/skills/impeccable/scripts/bin/
 .impeccable/config.local.json
 .impeccable/hook.cache.json
+
+# checks
+test-results/
