@@ -107,7 +107,7 @@ An object or array that you pass replaces the whole default value. For example, 
 | [`fontNames`](#custom-fontnames) | Array | 11 common fonts | Items of the font dropdown. |
 | [`fontNamesIgnoreCheck`](#custom-fontnames) | Array | `[]` | Fonts to list without checking that they are installed. |
 | [`addDefaultFonts`](#custom-fontnames) | Boolean | `true` | Also list the fonts that the content uses. |
-| `fontSizes` | Array | `['8', '9', '10', '11', '12', '14', '18', '24', '36']` | Items of the font size dropdown. |
+| [`fontSizes`](#custom-font-sizes) | Array | `['8', '9', '10', '11', '12', '14', '18', '24', '36']` | Items of the font size dropdown. |
 | [`fontSizeUnits`](#custom-font-size-units) | Array | `['px', 'pt']` | Items of the font size unit dropdown. |
 | [`lineHeights`](#custom-line-heights) | Array | `['1.0', '1.2', '1.4', '1.5', '1.6', '1.8', '2.0', '3.0']` | Items of the line height dropdown. |
 | `colors` | Array of arrays | 8 rows of 8 colors | Colors of the palette, by row. |
@@ -391,6 +391,21 @@ $('#summernote').summernote({
   addDefaultFonts: false
 });
 {% endhighlight %}
+
+### Custom font sizes
+
+You can set the values in the font size dropdown with the `fontSizes` option. Include the `fontsize` button in your toolbar to display the dropdown, because the default toolbar does not have it.
+
+{% highlight javascript %}
+$('#summernote').summernote({
+  toolbar: [
+    ['fontsize', ['fontsize']]
+  ],
+  fontSizes: ['8', '9', '10', '11', '12', '13', '14', '15', '16', '17', '18', '20', '24', '36', '48']
+});
+{% endhighlight %}
+
+This example shows only the font size control. Add `fontsize` to your existing toolbar configuration to keep your other controls.
 
 ### Custom font size units
 
