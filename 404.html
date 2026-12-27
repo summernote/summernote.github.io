@@ -1,0 +1,18 @@
+---
+layout: page
+bodyClass: page not-found
+title: Page not found
+permalink: /404.html
+sitemap: false
+---
+
+<div class="page-container subhead">
+  <h1>Page not found</h1>
+  <p>There is no page at this address. It may have moved, or the link may be wrong.</p>
+  <ul class="not-found-links">
+    <li><a href="/">Home</a></li>
+    {% for item in site.pages %}{% if item.title and item.menu == true %}
+    <li><a href="{{ item.url | prepend: site.baseurl }}">{{ item.title }}</a></li>
+    {% endif %}{% endfor %}
+  </ul>
+</div>

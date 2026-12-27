@@ -1,186 +1,142 @@
 ---
 layout: page
 bodyClass: page index
+codemirror: true
 ---
 
-<div class="index-main-background"></div>
-
-<div class="container">
-  <h1 class="text-center index-title">
-    <span class="img-index-title"></span>
-    <span class="img-index-title-mobile"
-      >Super Simple WYSIWYG<br />Editor on Bootstrap</span
-    >
-    <a
-      href="{{ site.repository }}/releases/download/v{{ site.version }}/summernote-{{ site.version }}-dist.zip"
-      class="index-download"
-    >
-      <span class="img-index-download"></span>
-    </a>
+<div class="index-hero">
+  <h1 class="index-title">
+    <img
+      class="index-wordmark"
+      src="/img/img_main_title.png"
+      srcset="/img/img_main_title_2x.png 2x"
+      alt="Summernote"
+      width="432"
+      height="60"
+    />
+    <span class="index-tagline">Super Simple WYSIWYG Editor on Bootstrap</span>
   </h1>
+  <p class="index-actions">
+    <a
+      class="btn-important"
+      href="{{ site.repository }}/releases/download/v{{ site.version }}/summernote-{{ site.version }}-dist.zip"
+      >Download v{{ site.version }}</a
+    >
+    <a class="btn-plain" href="/getting-started/">Get started</a>
+  </p>
 </div>
 
 <div class="page-container index-section-1">
-  <div id="summernote">
-    <p><br /></p>
-  </div>
-  <div class="placeholder">
-    hi,<br />
-    we are summernote.<br />
-    please, write text here!<br />
-    super simple WYSIWYG editor on Bootstrap
-  </div>
-  <div class="row card-list">
-    <div class="card-arrow"></div>
-    <div class="card-list-inner">
-      <div class="card-item">
-        <a href="/getting-started/#installation">
-          <span class="img-index-install"></span>
-          <h3 class="card-title">Easy to Install</h3>
-          <p class="card-body">
-            Simply download and attach your js, css with bootstrap.
-          </p>
-        </a>
-      </div>
-      <div class="card-item">
-        <a href="/deep-dive/#customization">
-          <span class="img-index-customizing"></span>
-          <h3 class="card-title">Customization</h3>
-          <p class="card-body">
-            Customize by Initializing various options and modules.<br />
-          </p>
-        </a>
-      </div>
-      <div class="card-item">
-        <a href="/examples">
-          <span class="img-index-shortcuts"></span>
-          <h3 class="card-title">Examples</h3>
-          <p class="card-body">
-            See all useful features of summernote in action.
-          </p>
-        </a>
-      </div>
-      <div class="card-item">
-        <a href="{{ site.repository }}">
-          <span class="img-index-opensource"></span>
-          <h3 class="card-title">Open Source</h3>
-          <p class="card-body">
-            Summernote is licensed under MIT and maintained by the community.
-          </p>
-        </a>
-      </div>
-      <div class="card-item">
-        <a href="/getting-started/#integration">
-          <span class="img-index-backend"></span>
-          <h3 class="card-title">Integration</h3>
-          <p class="card-body">
-            Integrate it with any back-end. 3rd parties available in django,
-            rails, angular.
-          </p>
-        </a>
-      </div>
-    </div>
-  </div>
+  <div id="summernote"></div>
+  <ul class="card-list">
+    <li class="card-item">
+      <a href="/getting-started/#installation">
+        <span class="card-icon img-index-install"></span>
+        <h2 class="card-title">Easy to install</h2>
+        <p class="card-body">
+          Add one script and one stylesheet to a page that has jQuery and
+          Bootstrap.
+        </p>
+      </a>
+    </li>
+    <li class="card-item">
+      <a href="/deep-dive/#customization">
+        <span class="card-icon img-index-customizing"></span>
+        <h2 class="card-title">Customization</h2>
+        <p class="card-body">
+          Choose the toolbar buttons, fonts and styles with options, or add
+          your own buttons.
+        </p>
+      </a>
+    </li>
+    <li class="card-item">
+      <a href="/examples/">
+        <span class="card-icon img-index-shortcuts"></span>
+        <h2 class="card-title">Examples</h2>
+        <p class="card-body">
+          Try air mode, hints, code view and more in the page.
+        </p>
+      </a>
+    </li>
+    <li class="card-item">
+      <a href="{{ site.repository }}">
+        <span class="card-icon img-index-opensource"></span>
+        <h2 class="card-title">Open source</h2>
+        <p class="card-body">
+          Released under the MIT license and maintained by its community.
+        </p>
+      </a>
+    </li>
+    <li class="card-item">
+      <a href="/getting-started/#integration">
+        <span class="card-icon img-index-backend"></span>
+        <h2 class="card-title">Integration</h2>
+        <p class="card-body">
+          Works with any back end. Third-party packages connect it to
+          frameworks such as Django.
+        </p>
+      </a>
+    </li>
+  </ul>
 </div>
+
+{% include ad.html slot="5651631492" %}
 
 <div class="index-section-2">
-  <div class="page-container">
-    <div class="row">
-      <div class="col-sm-5 summary-section">
-        <h3>Features</h3>
-        <ul style="list-style: none; padding: 0">
-          <li>Simple and Easy to Use UI</li>
-          <li>Lightweight: 100KiB</li>
-          <li>Supports Browser: Safari, Chrome, Firefox, Edge</li>
-          <li>Supports OS: Windows, macOS, Linux</li>
-          <li>Supports Bootstrap: 3.x.x to 5.x.x</li>
-        </ul>
-        <h3>Donate</h3>
-        <div class="row">
-          <div class="col-sm-12">
-            <div>
-              <a
-                href="https://opencollective.com/summernote#backers"
-                target="_blank"
-                ><img
-                  src="https://opencollective.com/summernote/backers.svg?width=500"
-                  style="width: 100%; height: auto"
-              /></a>
-            </div>
-          </div>
-        </div>
-        <h3>Sponsor</h3>
-        <div class="row">
-          <div class="col-sm-12 summary-section">
-            <div>
-              <a
-                href="https://www.filestack.com/signup-start/?utm_source=Summernote&utm_medium=Leads%20Acquisition&utm_content=SummernoteROS2024&utm_campaign=SummernoteROS2024"
-              >
-                <img
-                  src="/img/vendor/filestack.png"
-                  alt="File Uploader & File Upload API - Filestack"
-                  style="width: 100%; height: auto"
-                />
-              </a>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="col-sm-7 twitter-list">
-        <h3 class="twitter-title">Our Amazing Contributors:</h3>
-        <a href="https://github.com/summernote/summernote/graphs/contributors"
-          ><img
-            src="https://contrib.rocks/image?repo=summernote/summernote"
-            alt="contributors"
-            style="width: 100%; height: auto"
-        /></a>
-      </div>
+  <div class="page-container index-columns">
+    <div class="index-summary">
+      <h2>Features</h2>
+      <!-- Size: gzip -9 of dist/summernote.min.js in 0.10.0 is 41,787 bytes. -->
+      <ul>
+        <li>Simple, easy to use interface</li>
+        <li>Lightweight: about 42 kB of JavaScript, minified and gzipped</li>
+        <li>Browsers: Safari, Chrome, Firefox and Edge</li>
+        <li>Systems: Windows, macOS and Linux</li>
+        <li>Bootstrap 3, 4 and 5</li>
+      </ul>
+      <h2>Donate</h2>
+      <a href="https://opencollective.com/summernote#backers"
+        ><img
+          src="https://opencollective.com/summernote/backers.svg?width=500"
+          alt="Backers of Summernote on Open Collective"
+          width="500"
+          height="212"
+          loading="lazy"
+      /></a>
+      <h2>Sponsor</h2>
+      <a
+        href="https://www.filestack.com/signup-start/?utm_source=Summernote&utm_medium=Leads%20Acquisition&utm_content=SummernoteROS2024&utm_campaign=SummernoteROS2024"
+        ><img
+          src="/img/vendor/filestack.png"
+          alt="Filestack: file uploader and file upload API"
+          width="728"
+          height="90"
+          loading="lazy"
+      /></a>
+    </div>
+    <div class="index-contributors">
+      <h2>Our amazing contributors</h2>
+      <a href="https://github.com/summernote/summernote/graphs/contributors"
+        ><img
+          src="https://contrib.rocks/image?repo=summernote/summernote"
+          alt="Contributors to Summernote on GitHub"
+          width="812"
+          height="608"
+          loading="lazy"
+      /></a>
     </div>
   </div>
 </div>
-<script type="text/javascript">
+<script>
   $(function () {
-    // index page card list
-    if ($(".card-list").length) {
-      var $cardArrow = $(".card-arrow");
-      var $cardListInner = $(".card-list-inner");
-
-      $cardListInner.scroll(function () {
-        $cardArrow.addClass("disappear");
-        if ($cardListInner.scrollLeft() < 20) {
-          $cardArrow.removeClass("disappear");
-        }
-      });
-    }
-
-    // main summernote with custom placeholder
-    var $placeholder = $(".placeholder");
     $("#summernote").summernote({
       height: 300,
+      placeholder: "Hi, we are Summernote.<br />Please write text here!",
       codemirror: {
         mode: "text/html",
         htmlMode: true,
         lineNumbers: true,
         theme: "monokai",
-      },
-      callbacks: {
-        onInit: function () {
-          $placeholder.show();
-        },
-        onFocus: function () {
-          $placeholder.hide();
-        },
-        onBlur: function () {
-          var $self = $(this);
-          setTimeout(function () {
-            if (
-              $self.summernote("isEmpty") &&
-              !$self.summernote("codeview.isActivated")
-            ) {
-              $placeholder.show();
-            }
-          }, 300);
-        },
       },
     });
   });
