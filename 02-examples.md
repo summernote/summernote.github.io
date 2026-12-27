@@ -171,7 +171,7 @@ $(document).ready(function() {
 
 ## Custom SVG icons
 
-An icon can be the name of a class or HTML. This example replaces most icons with SVG versions of [Font Awesome](https://fontawesome.com/){:target="\_blank"}. Icons that you leave out keep their default. Leave out `font`: it has to be a class name, because the color button adds a class of its own to it.
+An icon can be the name of a class or HTML. This example replaces most icons with SVG versions of [Font Awesome](https://fontawesome.com/){:target="\_blank"}. Icons that you leave out keep their default. It leaves out `font`, which had to be a class name up to 0.10.1.
 
 These SVG icons have no size of their own, so set one in your stylesheet:
 
