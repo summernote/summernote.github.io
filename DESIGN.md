@@ -1,22 +1,24 @@
 ---
 name: Summernote homepage
-description: The visual system summernote.org uses today
+description: The visual system summernote.org uses
 colors:
-  sky: "#3fc6f7"
-  sky-line: "#57c3f5"
-  sky-pale: "#c6f3ff"
-  coral: "#f86466"
-  coral-hover: "#df5a5c"
+  sea: "#0a6c93"
+  sea-dark: "#085574"
+  sky: "#57c3f5"
+  coral: "#c8373a"
+  coral-dark: "#a92b2e"
   ink: "#42515f"
-  body: "#68747f"
-  body-index: "#6b717a"
-  muted: "#7f95a9"
-  nav-idle: "#99a2ac"
-  placeholder: "#e4e5e7"
+  text: "#56626d"
+  muted: "#5b6b7a"
   surface: "#ffffff"
   canvas: "#f0f3f9"
-  rule: "#f3f6f9"
+  rule: "#e3e8ee"
 typography:
+  display:
+    fontFamily: '"Helvetica Neue", Helvetica, Arial, sans-serif'
+    fontSize: "50px"
+    fontWeight: 500
+    lineHeight: 1.1
   headline:
     fontFamily: '"Helvetica Neue", Helvetica, Arial, sans-serif'
     fontSize: "26px"
@@ -24,14 +26,14 @@ typography:
     lineHeight: 1.1
   title:
     fontFamily: '"Helvetica Neue", Helvetica, Arial, sans-serif'
-    fontSize: "18px"
+    fontSize: "20px"
     fontWeight: 500
     lineHeight: 1.1
   body:
     fontFamily: '"Helvetica Neue", Helvetica, Arial, sans-serif'
-    fontSize: "14px"
+    fontSize: "16px"
     fontWeight: 400
-    lineHeight: 1.42857
+    lineHeight: 1.6
 rounded:
   none: "0px"
   button: "1px"
@@ -42,53 +44,62 @@ components:
     rounded: "{rounded.button}"
     padding: "10px 20px"
   button-important-hover:
-    backgroundColor: "{colors.coral-hover}"
+    backgroundColor: "{colors.coral-dark}"
     textColor: "{colors.surface}"
+  button-plain:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.sea}"
+    rounded: "{rounded.button}"
+    padding: "10px 20px"
 ---
 
 # Design System: Summernote homepage
 
-This records the design as it is, so that a change can be judged against it.
-It is not a statement that every value here is right: several of them fail
-contrast, as noted below.
-
 ## Overview
 
-A light, airy site over Bootstrap 3: a translucent sky-blue bar, a seaside
-photo behind the home page title, white documentation columns, and one coral
-accent for the download button. Most identity comes from image files (wordmark,
-title, round icons), not from CSS.
+A light, airy site over Bootstrap 3: a sea-blue bar, a seaside photo behind the
+home page title, white documentation columns, and one coral accent for the
+download button. Much of the identity comes from image files: the wordmark, the
+script title, the photo and the round icons.
 
 ## Colors
 
-- **Sky** (`#3fc6f7` at 90% opacity): navigation bar. **Sky line** (`#57c3f5`):
-  the marker beside the active entry of the table of contents.
-- **Sky pale** (`#c6f3ff`): navigation links on the sky bar. Low contrast.
-- **Coral** (`#f86466`): the download button and the edge of block quotes.
-- **Ink** (`#42515f`): headings. **Body** (`#68747f`, home `#6b717a`): text.
-- **Muted** (`#7f95a9`) for the footer and **nav idle** (`#99a2ac`) for the
-  table of contents. Both are low contrast on white.
-- **Canvas** (`#f0f3f9` with a dot pattern) behind the page; **surface** white
-  behind documentation.
+The values are variables in `_sass/_variables.scss`. Only the code colours in
+`_syntax-highlighting.scss` and the shade over the home photo are written out.
 
-The values are written out in each `_sass` partial. There are no shared colour
-variables apart from `$active-line-color` and `$grid-color`.
+- **Sea** (`#0a6c93`): the bar with white text, links and the focus ring.
+  **Sea dark** (`#085574`): links on hover and the menu on small screens.
+- **Sky** (`#57c3f5`): the marker in the contents list and the caret in the home
+  editor. Decoration only, never text.
+- **Coral** (`#c8373a`): the download button. **Coral dark** on hover.
+- **Ink** (`#42515f`): headings. **Text** (`#56626d`): body. **Muted**
+  (`#5b6b7a`): footers, contents list, code comments.
+- **Canvas** (`#f0f3f9` with a dot pattern) behind the page; **surface** white
+  behind documentation; **rule** (`#e3e8ee`) for lines.
+
+All text reaches 4.5:1. White text on the photo needs the shade that
+`.index-hero` puts over it.
 
 ## Typography
 
-Bootstrap 3's Helvetica stack at 13px on the home and team pages and 14px in
-documentation. `h2` is 26px and `h3` is 18px. `h4` keeps Bootstrap's 18px, so
-it does not read as a level below `h3`.
+Bootstrap 3's Helvetica stack. Documentation is 16px with lines of at most
+640px (`$text-width`), about 80 characters. Code and tables use the full column.
+
+- `h1` is 50px on Team and the "not found" page, and 28px in documentation,
+  where it stands above the contents list. On small screens it is 32px.
+- `h2` 26px, `h3` 20px, `h4` 17px bold, `h5` 16px bold.
+- Each page has one `h1`. In documentation the layout writes it from the page
+  title, so a Markdown page starts at `##`.
 
 ## Layout
 
 - `.page-container` is at most 1000px wide.
-- Documentation: a 3-column table of contents that stays in view while
-  scrolling, beside a 9-column text column. The table of contents is hidden at
-  1024px and below.
 - Breakpoints: `$screen-width-sm` 1024px, `$screen-width-xs` 767px.
-- The bar is fixed: 80px high, 50px on phones. Headings with an id carry a
-  negative margin and matching padding so that the bar does not cover them.
+- The bar is fixed: 80px high, 50px at 1024px and below. The height is the CSS
+  variable `--header-height`; `scroll-padding-top` on `html` keeps link targets
+  and focused elements out from under the bar.
+- Documentation has the title and contents beside the text. At 1024px and below
+  they come above it, and the contents fold into "On this page".
 
 ## Elevation & Depth
 
@@ -96,20 +107,36 @@ Flat. There are no shadows; layers are told apart by white against the canvas.
 
 ## Shapes
 
-Square corners. The round shapes are the home page icons and team portraits.
+Square corners. The round shapes are the home page icons.
 
 ## Components
 
-- **Download button** (`.btn-important`): coral, white bold 18px, 1px radius.
-- **Table of contents** (`.bs-page-sidebar`): a 4x18px sky marker on hover and
-  on the active entry.
-- **Home cards** (`.card-item`): image icon, title, one sentence. On phones
-  they become a strip that scrolls sideways.
-- **Code** (`_syntax-highlighting.scss`): Rouge output.
+- **Bar** (`.site-header`): the current page is underlined and has
+  `aria-current="page"`. At 1024px and below the links, search and GitHub link
+  move into a menu that slides in (`js/sidebar.js`). A closed menu is
+  `visibility: hidden`. Escape closes it and returns the focus.
+- **Contents list** (`.doc-toc`, `js/toc.js`): all `h2` and `h3` with an id. On
+  wide screens it stays in view, scrolls by itself, and marks the section being
+  read with a 4x18px sky marker.
+- **Buttons**: `.btn-important` (coral, with a download arrow) and `.btn-plain`
+  (white, sea text) next to it on the photo.
+- **Home cards** (`.card-item`): image icon, title, one sentence. Five columns;
+  on phones a list with the icon beside the text.
+- **Tables** in documentation: `js/toc.js` wraps each one in `.table-wrap`, which
+  scrolls sideways when the table does not fit. Long code lines scroll as well.
+- **Focus**: a 3px ring in `--focus`. Set that variable to white on a dark
+  surface.
+- **Ads** (`_includes/ad.html`): fixed size, in two places only. On the home
+  page between the cards and the features, and at the end of a documentation
+  page, before the footer.
 
 ## Do's and Don'ts
 
 - Do keep one coral action per view.
 - Do put a colour that is used twice in a variable before using it again.
+- Do underline links in text.
+- Do keep rules for documentation text off the live editors with
+  `:not(.note-editor *)`.
 - Don't add text as an image. The wordmark is the exception.
-- Don't let anything cover the editor on the home page.
+- Don't let anything cover the editor on the home page, and don't put an ad next
+  to it.
