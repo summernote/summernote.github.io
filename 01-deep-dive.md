@@ -78,7 +78,7 @@ An object or array that you pass replaces the whole default value. For example, 
 | [`spellCheck`](#disable-spellchecking) | Boolean | `true` | Let the browser check the spelling. |
 | [`disableGrammar`](#disable-grammarly-browser-addon) | Boolean | `false` | Turn off the Grammarly browser extension in the editor. |
 | `disableResizeEditor` | Boolean | not set | Do not resize the editor by dragging the status bar. |
-| [`disableDragAndDrop`](#disable-drag-and-drop) | Boolean | not set | Turn off the drop area of the editor. The browser still accepts drops. |
+| [`disableDragAndDrop`](#disable-drag-and-drop) | Boolean | not set | Turn off the drop area of the editor, and refuse what is dropped from outside of it. |
 | `historyLimit` | Number | `200` | Maximum number of undo steps. |
 | `recordEveryKeystroke` | Boolean | `false` | Record an undo step for every key instead of for a stretch of typing. |
 | `textareaAutoSync` | Boolean | `true` | Has no effect. A `<textarea>` always gets the content of its editor. Changes in the code view follow when the user leaves it. |
@@ -124,8 +124,8 @@ An object or array that you pass replaces the whole default value. For example, 
 |---|---|---|---|
 | [`linkTargetBlank`](#link-dialog) | Boolean | `true` | Check "Open in new window" for a new link, and open links made by AutoLink in a new window. |
 | [`disableLinkTarget`](#link-dialog) | Boolean | not set | Remove "Open in new window" from the link dialog. |
-| [`linkAddNoReferrer`](#link-dialog) | Boolean | `false` | Add `rel="noreferrer"` to links that open in a new window, except those made by AutoLink. |
-| [`linkAddNoOpener`](#link-dialog) | Boolean | `false` | Add `rel="noopener"` to links that open in a new window, except those made by AutoLink. |
+| [`linkAddNoReferrer`](#link-dialog) | Boolean | `false` | Add `rel="noreferrer"` to links that open in a new window. |
+| [`linkAddNoOpener`](#link-dialog) | Boolean | `false` | Add `rel="noopener"` to links that open in a new window. |
 | [`onCreateLink`](#oncreatelink) | Function | not set | Change the URL of a link before it is created. |
 | `showDomainOnlyForAutolink` | Boolean | `false` | Show only the domain when a typed URL becomes a link. |
 | `acceptImageFileTypes` | String | `'image/*'` | The `accept` attribute of the file input in the image dialog. |
@@ -161,7 +161,7 @@ An object or array that you pass replaces the whole default value. For example, 
 | [`codeviewIframeWhitelistSrc`](#xss-protection-for-codeview) | Array | `[]` | Hosts to allow in iframes, in addition to the default ones. |
 | [`codeviewIframeWhitelistSrcBase`](#xss-protection-for-codeview) | Array | 10 video and social media hosts | The default hosts. Replace it to allow fewer. |
 | `codemirror` | Object | `{ mode: 'text/html', htmlMode: true, lineNumbers: true }` | Options of CodeMirror 5, if the page loads it. |
-| `prettifyHtml` | Boolean | not set | Add line breaks between blocks in the code view, and remove all line breaks when leaving it. This also joins the lines of a `<pre>`. |
+| `prettifyHtml` | Boolean | not set | Add line breaks between blocks in the code view, and remove them when leaving it. Line breaks in a `<pre>` and between words stay. Up to 0.10.1, all line breaks were removed. |
 
 ### Extensions {#options-extensions}
 
@@ -483,6 +483,8 @@ $('#summernote').summernote({
 });
 {% endhighlight %}
 
+Links made by AutoLink use the same options. Up to 0.10.1, they had no `rel`.
+
 Set `disableLinkTarget` to `true` to remove the checkbox.
 
 The dialog completes the URL when you leave the field. An email address gets `mailto:`, a phone number gets `tel:`, and a URL without a scheme gets `http://`. URLs that start with `#` or `/` are kept. Use [onCreateLink](#oncreatelink) to change this, for example to add `https://`.
@@ -513,13 +515,15 @@ $('#summernote').summernote({
 
 ### Disable drag and drop
 
-Turn off the drop area of the editor with the `disableDragAndDrop` option. The browser still accepts drops on the text and inserts them itself, so the [filter for dropped HTML](#xss-protection-for-codeview) does not apply to them.
+Turn off the drop area of the editor with the `disableDragAndDrop` option. Files, text and HTML from outside of the editor can then not be dropped into it. Users can still move a selection inside of the editor, and drop text into the open code view.
 
 {% highlight javascript %}
 $('#summernote').summernote({
   disableDragAndDrop: true
 });
 {% endhighlight %}
+
+Up to 0.10.1, the browser still accepted drops on the text and inserted them itself, without the [filter for dropped HTML](#xss-protection-for-codeview).
 
 ### Disable shortcuts
 
@@ -592,7 +596,7 @@ Summernote removes code that can run scripts from some of the HTML that users en
 The filter is on by default. `codeviewFilter` and `codeviewIframeFilter` are both `true`.
 
 - **Leaving the code view and `pasteHTML`**: Summernote removes tags such as `<script>`, `<style>`, `<object>` and `<embed>`, event handlers such as `onerror`, `javascript:` URLs, `srcdoc`, and iframes from hosts that are not in the whitelist. The text inside a removed tag may stay.
-- **Dropped HTML**: Summernote first keeps only a list of allowed tags and attributes. Iframes, audio, video, SVG, form controls, `id` and `data-*` are removed. The filter of the code view applies as well. With `disableDragAndDrop: true`, the browser inserts what is dropped, without this filter.
+- **Dropped HTML**: Summernote first keeps only a list of allowed tags and attributes. Iframes, audio, video, SVG, form controls, `id` and `data-*` are removed. The filter of the code view applies as well. With `disableDragAndDrop: true`, nothing from outside of the editor can be dropped. Up to 0.10.1, the browser inserted it without this filter.
 - **Links**: the link dialog, `createLink` and AutoLink do not create links to `javascript:` and `vbscript:` URLs.
 
 #### What is not filtered
@@ -655,7 +659,7 @@ $('#summernote').summernote('insertText', 'hello world');
 
 A call returns what the method returns. If the selector matches several editors, only the first one is used.
 
-`code`, `destroy`, `disable`, `enable`, `isDisabled` and `reset` belong to no module. Call them without one. With `editor.` in front, they do nothing, except `editor.destroy`: it stops the editor without removing it, and the `<textarea>` no longer gets the content. See Getting started for [`code`](/getting-started/#get--set-code) and [`destroy`](/getting-started/#destroy).
+`code`, `destroy`, `disable`, `enable`, `isDisabled` and `reset` belong to no module. Call them without one. With `editor.` in front, they do nothing, except `editor.destroy`, which does the same as `destroy`. Up to 0.10.1, it stopped the editor without removing it. See Getting started for [`code`](/getting-started/#get--set-code) and [`destroy`](/getting-started/#destroy).
 
 ### codeview
 
@@ -1408,7 +1412,7 @@ The event is `summernote.change.codeview`. Its handler [also runs for `summernot
 
 `onCodeviewToggled()`
 
-Called after the code view was opened or closed with its button or `codeview.toggle`. It is not called when the user closes the code view with Esc, or for `codeview.activate` and `codeview.deactivate`.
+Called after the code view was opened or closed with its button or `codeview.toggle`, or closed with Esc. It is not called for `codeview.activate` and `codeview.deactivate`. Up to 0.10.1, it was not called for Esc either.
 
 {% highlight javascript %}
 $('#summernote').summernote({
@@ -1772,7 +1776,7 @@ $('#summernote').on('summernote.mousedown summernote.mouseup', function(we, e) {
 
 `onPaste(event)`
 
-Called before the browser pastes. Call `event.preventDefault()` to stop text and HTML from being pasted. The editor still inserts an image file from the clipboard. To stop that too, set `allowClipboardImagePasting` to `false`.
+Called before the browser pastes. Call `event.preventDefault()` to stop the paste, also of an image file. Up to 0.10.1, the editor still inserted the image.
 
 {% highlight javascript %}
 // onPaste callback
@@ -1787,6 +1791,22 @@ $('#summernote').summernote({
 // summernote.paste
 $('#summernote').on('summernote.paste', function(we, e) {
   console.log('Called event paste');
+});
+{% endhighlight %}
+
+This example pastes text without its format. It stops the paste only if there is text, so that images can still be pasted. All the text goes into one paragraph:
+
+{% highlight javascript %}
+$('#summernote').summernote({
+  callbacks: {
+    onPaste: function(e) {
+      var text = e.originalEvent.clipboardData.getData('Text');
+      if (text) {
+        e.preventDefault();
+        $(this).summernote('insertText', text);
+      }
+    }
+  }
 });
 {% endhighlight %}
 
@@ -1884,7 +1904,7 @@ You can replace the icons of the editor with your own, for example with SVG.
 
 ### Define your own icons
 
-Set the icons with the `icons` option. A value is a class name, or HTML that starts with `<`. Only `font` has to be a class name, because the color button adds a class of its own to it. Icons that you leave out keep their default. The names are in [settings.ts]({{ site.repository }}/blob/v{{ site.version }}/src/js/settings.ts).
+Set the icons with the `icons` option. A value is a class name, or HTML that starts with `<`. Up to 0.10.1, `font` had to be a class name. Icons that you leave out keep their default. The names are in [settings.ts]({{ site.repository }}/blob/v{{ site.version }}/src/js/settings.ts).
 
 {% highlight javascript %}
 $('.summernote').summernote({
