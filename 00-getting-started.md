@@ -6,33 +6,44 @@ description: An overview of Summernote, how to download and use, basic features,
 permalink: /getting-started/
 menu: true
 ---
+{% capture bs4_html %}{% include bs4.html %}{% endcapture %}
+{% capture bs5_html %}{% include bs5.html %}{% endcapture %}
+{% capture lite_html %}{% include lite.html %}{% endcapture %}
 
 ## Get Summernote
 
 ### Compiled CSS, JS
 
-The fastest way to get Summernote is to download the precompiled and minified versions of our CSS and JavaScript. No documentation or original source code files are included.
+The archive contains the compiled CSS and JavaScript for each style, minified and not, with the icon fonts, the languages and three plugins.
 
 <a href="{{ site.repository }}/releases/download/v{{ site.version }}/summernote-{{ site.version }}-dist.zip" class="btn-important ">Download compiled</a>
 
+### Install with npm {#npm}
+
+{% highlight bash %}
+npm install summernote jquery
+{% endhighlight %}
+
+With Bootstrap 3 or 4, install `jquery@3` instead.
+
+The package contains the same files in its `dist` folder, for example `dist/summernote-lite.js`, `dist/lang/summernote-ko-KR.js` and `dist/plugin/hello/summernote-ext-hello.js`. See [use with a bundler](#bundler) for the imports.
+
 ### Download source code
 
-Get the latest Summernote LESS and Javascript source code by downloading it directly from GitHub.
+Get the latest source code, written in TypeScript and Sass, from GitHub.
 [Download]({{ site.repository }}/archive/main.zip)
 
-### Clone or Fork via Github
+### Clone or fork on GitHub {#clone-or-fork-via-github}
 
-Visit us on GitHub to clone or fork the Summernote project.
-[project]({{ site.repository }})
+Clone or fork the [project]({{ site.repository }}) to change Summernote itself.
 
 ## Installation
 
 ### Requires HTML5 doctype
 
-Bootstrap uses certain HTML elements and CSS properties which require HTML5 doctype. Include <code>&lt;!DOCTYPE html&gt;</code> in the beginning of all your projects.
+Start your page with <code>&lt;!DOCTYPE html&gt;</code>. Bootstrap needs it.
 
 {% highlight html %}
-
 <!DOCTYPE html>
 <html lang="en">
 ...
@@ -41,53 +52,63 @@ Bootstrap uses certain HTML elements and CSS properties which require HTML5 doct
 
 ### Include js/css
 
-Summernote uses the Open Source libraries jQuery and Bootstrap, if you are using the Boostrap 3 or 4 versions of Summernote, or just jQuery if you use the Lite version of Summernote.
-Include the Following code in the <code>head</code> area of your HTML page.
+Summernote needs jQuery and, except for the Lite style, Bootstrap. Pick the files for the Bootstrap version of your page:
+
+| Your page uses | Summernote files | jQuery |
+| --- | --- | --- |
+| Bootstrap 3 | `summernote.css`, `summernote.js` | 3 |
+| [Bootstrap 4](#for-bootstrap-4) | `summernote-bs4.css`, `summernote-bs4.js` | 3 |
+| [Bootstrap 5](#for-bootstrap-5) | `summernote-bs5.css`, `summernote-bs5.js` | 3 or 4 |
+| [No Bootstrap](#without-bootstrap-lite) | `summernote-lite.css`, `summernote-lite.js` | 3 or 4 |
+{: .table}
+
+jQuery 4 is supported since v0.10.0, with the Bootstrap 5 and Lite styles only.
+
+For Bootstrap 3, include the following code in the <code>head</code> of your page.
 
 {% highlight html %}
-
 <!-- include libraries(jQuery, bootstrap) -->
-<link href="{{ site.bootstrap_css }}" rel="stylesheet">
-<script src="{{ site.jquery_js }}"></script>
-<script src="{{ site.bootstrap_js }}"></script>
+<link href="{{ site.cdn }}/bootstrap@{{ site.bootstrap3_version }}/dist/css/bootstrap.min.css" rel="stylesheet">
+<script src="{{ site.cdn }}/jquery@{{ site.jquery_version }}/dist/jquery.min.js"></script>
+<script src="{{ site.cdn }}/bootstrap@{{ site.bootstrap3_version }}/dist/js/bootstrap.min.js"></script>
 
 <!-- include summernote css/js -->
-<link href="{{ site.summernote_css }}" rel="stylesheet">
-<script src="{{ site.summernote_js }}"></script>
+<link href="{{ site.cdn }}/summernote@{{ site.version }}/dist/summernote.min.css" rel="stylesheet">
+<script src="{{ site.cdn }}/summernote@{{ site.version }}/dist/summernote.min.js"></script>
 {% endhighlight %}
 
-Don't forget to change the file's path if you downloaded summernote in a different folders.
+If you host the files yourself, change the paths. Keep the `font` folder next to the stylesheet of Summernote.
 
-You can however, and a lot of developers do these days, is include the stylesheet's within the <code>head</code> are of your page, and include the Javascript at the bottom of your page, but before the closing <code>body</code> tag.
+You can also put the scripts at the end of the <code>body</code>. Keep their order: jQuery, Bootstrap, Summernote, then languages and plugins.
 
-> ##### Fontawesome dependency
+> **Icons**
 >
-> After v0.8.0, You don't have to include fontawesome for displaying Summernote's icons. But You can still use fontawesome for your custom icons. For more details, please visit [custom buttons](/deep-dive/#custom-button) section.
-> After v0.8.18, You have the possibility to override summernote icons with your custom ones. For more details, please visit [custom icons](/deep-dive/#custom-icons) section.
+> Summernote has its own icon font and does not need Font Awesome. You can still use Font Awesome, or any other icons, in your [custom buttons](/deep-dive/#custom-button), and replace the icons of the toolbar with the [icons](/deep-dive/#custom-icons) option.
+{: #fontawesome-dependency}
 
 ### Embed
 
 Summernote can be used with or without a <code>form</code>.
 
-To use without a <code>form</code>, we suggest using a <code>div</code> in the <code>body</code>; this element will then be used where you want the Summernote editor to be rendered within your page.
+Without a <code>form</code>, put a <code>div</code> where you want the editor.
 
 {% highlight html %}
-
 <div id="summernote">Hello Summernote</div>
 {% endhighlight %}
 
-To use within a <code>form</code>, is pretty much the same as above, but rather than a <code>div</code>, we recommend using a <code>textarea</code> element inside a <code>form</code>, which should include a name attribute so when the form is submitted you can use that name to process the editors data on your backend. Also, if using Summernote inside a <code>form</code> to set the attribute <code>method="post"</code> to allow larger sized editor content to parse to the backend, if you don't your data either may not parse, or will be truncated.
+In a <code>form</code>, use a <code>textarea</code> with a <code>name</code>. Summernote keeps its value up to date, so that your server receives the content under that name. Set <code>method="post"</code>: with <code>get</code>, the content becomes part of the URL, whose length is limited.
 
 {% highlight html %}
-
 <form method="post">
   <textarea id="summernote" name="editordata"></textarea>
 </form>
 {% endhighlight %}
 
+Anyone can send a request to your server without the editor, so sanitize the HTML there.
+
 ### Run summernote
 
-Run the script below when document is ready!
+Run the script below when the document is ready.
 
 {% highlight javascript %}
 $(document).ready(function() {
@@ -95,30 +116,29 @@ $(document).ready(function() {
 });
 {% endhighlight %}
 
-The <code>$(document).ready</code> function is particularly necessary if you include the Javascript at the end of the document.
+<code>$(document).ready</code> waits until the element exists. You need it if your script is in the <code>head</code>. With Bootstrap 5 you always need it, because Bootstrap adds its jQuery methods only when the document is ready.
 
 ### Simple example
 
-You can also test running example. Save below code as `index.html` and open it with your browser.
+Save the code below as `index.html` and open it in your browser.
 
 {% highlight html %}
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <title>Summernote</title>
-  <link href="{{ site.bootstrap_css }}" rel="stylesheet">
-  <script src="{{ site.jquery_js }}"></script>
-  <script src="{{ site.bootstrap_js }}"></script>
-  <link href="{{ site.summernote_css }}" rel="stylesheet">
-  <script src="{{ site.summernote_js }}"></script>
+  <link href="{{ site.cdn }}/bootstrap@{{ site.bootstrap3_version }}/dist/css/bootstrap.min.css" rel="stylesheet">
+  <script src="{{ site.cdn }}/jquery@{{ site.jquery_version }}/dist/jquery.min.js"></script>
+  <script src="{{ site.cdn }}/bootstrap@{{ site.bootstrap3_version }}/dist/js/bootstrap.min.js"></script>
+  <link href="{{ site.cdn }}/summernote@{{ site.version }}/dist/summernote.min.css" rel="stylesheet">
+  <script src="{{ site.cdn }}/summernote@{{ site.version }}/dist/summernote.min.js"></script>
 </head>
 <body>
   <div id="summernote"><p>Hello Summernote</p></div>
   <script>
     $(document).ready(function() {
-        $('#summernote').summernote();
+      $('#summernote').summernote();
     });
   </script>
 </body>
@@ -127,58 +147,88 @@ You can also test running example. Save below code as `index.html` and open it w
 
 ### For Bootstrap 4
 
-You can also use Summernote with Bootstrap 4 using `summernote-bs4.js` and `summernote-bs4.css`.
+Use `summernote-bs4.js` and `summernote-bs4.css`.
 
-<iframe id="bs4-frame" width="100%" height="200" frameborder="0">
-{% include bs4.html %}
-</iframe>
-<script>
-var bs4_frame = document.querySelector('#bs4-frame');
-bs4_frame.contentDocument.write(bs4_frame.innerHTML);
-bs4_frame.innerHTML = '';
-</script>
+{::nomarkdown}
+{% include demo-frame.html id="bs4-frame" title="Demo of Summernote with Bootstrap 4" height="200" html=bs4_html %}
+{:/nomarkdown}
 
 {% highlight html %}
-{% include bs4.html %}
+{{ bs4_html | strip }}
 {% endhighlight %}
 
-### For bootstrap 5
+### For Bootstrap 5
 
-You can also use Summernote with Bootstrap 5 using `summernote-bs5.js` and `summernote-bs5.css`.
+Use `summernote-bs5.js` and `summernote-bs5.css`.
 
-<iframe id="bs5-frame" width="100%" height="200" frameborder="0">
-{% include bs5.html %}
-</iframe>
-<script>
-var bs5_frame = document.querySelector('#bs5-frame');
-bs4_frame.contentDocument.write(bs4_frame.innerHTML);
-bs4_frame.innerHTML = '';
-</script>
+{::nomarkdown}
+{% include demo-frame.html id="bs5-frame" title="Demo of Summernote with Bootstrap 5" height="200" html=bs5_html %}
+{:/nomarkdown}
 
 {% highlight html %}
-{% include bs5.html %}
+{{ bs5_html | strip }}
 {% endhighlight %}
 
 ### Without Bootstrap (lite)
 
-You can use Summernote without Bootstrap using `summernote-lite.js` and `summernote-lite.css`.
+Without Bootstrap, use `summernote-lite.js` and `summernote-lite.css`.
 
 When hosting these files locally, also copy the `font` directory and its contents from the compiled distribution. Keep `font` next to `summernote-lite.css`: the stylesheet loads the toolbar's icon fonts using relative URLs such as `font/summernote.woff2`. Copying only the JavaScript and CSS files will leave the icons missing.
 
-For example, if the stylesheet is at `/assets/summernote/summernote-lite.css`, the fonts should be at `/assets/summernote/font/`. Use the JavaScript, CSS, and fonts from the same Summernote version. Lite still requires jQuery.
+For example, if the stylesheet is at `/assets/summernote/summernote-lite.css`, the fonts should be at `/assets/summernote/font/`. Use the JavaScript, CSS, and fonts from the same Summernote version. Lite still requires jQuery. The other styles need the same `font` directory.
 
-<iframe id="lite-frame" width="100%" height="200" frameborder="0">
-{% include lite.html %}
-</iframe>
-<script>
-var lite_frame = document.querySelector('#lite-frame');
-lite_frame.contentDocument.write(lite_frame.innerHTML);
-lite_frame.innerHTML = '';
-</script>
+{::nomarkdown}
+{% include demo-frame.html id="lite-frame" title="Demo of Summernote without Bootstrap" height="220" html=lite_html %}
+{:/nomarkdown}
 
 {% highlight html %}
-{% include lite.html %}
+{{ lite_html | strip }}
 {% endhighlight %}
+
+### Use with a bundler {#bundler}
+
+Import the files of one style from `summernote/dist`. This is the Lite style:
+
+{% highlight javascript %}
+import $ from 'jquery';
+import 'summernote/dist/summernote-lite.css';
+import 'summernote/dist/summernote-lite.js';
+
+$('#summernote').summernote();
+{% endhighlight %}
+
+Bootstrap 5, the languages and the plugins look for a global `jQuery`. Set it in a file of its own, because imports run before the other code of a file:
+
+{% highlight javascript %}
+// jquery-global.js
+import $ from 'jquery';
+
+window.jQuery = window.$ = $;
+{% endhighlight %}
+
+{% highlight javascript %}
+// main.js, after `npm install bootstrap @popperjs/core`
+import './jquery-global.js';
+import 'bootstrap/dist/css/bootstrap.css';
+import 'bootstrap';
+import 'summernote/dist/summernote-bs5.css';
+import 'summernote/dist/summernote-bs5.js';
+import 'summernote/dist/lang/summernote-ko-KR.js';
+
+$('#summernote').summernote({
+  lang: 'ko-KR'
+});
+{% endhighlight %}
+
+### TypeScript
+
+Type declarations are part of the package since v0.10.0. They need the types of jQuery:
+
+{% highlight bash %}
+npm install --save-dev @types/jquery
+{% endhighlight %}
+
+Remove `@types/summernote` and your own declaration of `summernote()`, if you have them.
 
 ## Basic API
 
@@ -192,7 +242,7 @@ Initialize Summernote with options
 
 ### Height and Focus
 
-If you set focus option, cursor will focus editable area after initialize Summernote.
+With the `focus` option, the editor gets the focus when it is created.
 
 {% highlight javascript %}
 $('#summernote').summernote({
@@ -203,7 +253,7 @@ $('#summernote').summernote({
 });
 {% endhighlight %}
 
-If you set height, you can see resizebar below.
+With a height, the content scrolls and the bar below resizes the editor.
 
 <div class="height"><p>blah blah~<br/>blah blah~<br/>blah blah~<br/>blah blah~<br/>blah blah~<br/>blah blah~<br/>blah blah~<br/>blah blah~<br/>blah blah~<br/>blah blah~<br/>blah blah~<br/>blah blah~<br/>blah blah~<br/>blah blah~<br/>blah blah~<br/>blah blah~<br/>blah blah~<br/>blah blah~<br/>blah blah~<br/>blah blah~<br/>blah blah~<br/>blah blah~<br/>blah blah~<br/>blah blah~</p></div>
 <script>
@@ -212,7 +262,7 @@ If you set height, you can see resizebar below.
   });
 </script>
 
-If you don't set the height, editable area's height will change according to contents.
+Without a height, the editor grows with its content.
 
 <div class="noheight"><p>press enter key.</p></div>
 <script>
@@ -237,7 +287,7 @@ Get the HTML contents of the first summernote in the set of matched elements.
 var markupStr = $('#summernote').summernote('code');
 {% endhighlight %}
 
-If you initialize multiple editor, You can get the HTML content of the second summernote with jQuery <a href="http://api.jquery.com/eq/">eq</a>.
+If there are several editors, get the HTML of the second one with <a href="https://api.jquery.com/eq/">eq</a> of jQuery.
 
 {% highlight javascript %}
 var markupStr = $('.summernote').eq(1).summernote('code');
@@ -250,39 +300,38 @@ var markupStr = 'hello world';
 $('#summernote').summernote('code', markupStr);
 {% endhighlight %}
 
-for more detail api: [deep dive with api](/deep-dive/#api)
+See [all methods of the API](/deep-dive/#basic-api) for more.
 
-> ##### destroy and code
+> **destroy and code**
 >
-> After v0.7.0, direct jquery methods, `destroy` and `code` were removed for avoiding conflict with other jquery libraries. You can call this methods with summernote api.
+> The jQuery methods `.destroy()` and `.code()` were removed in v0.7.0. Call them through `summernote()`, as above.
+{: #destroy-and-code}
 
 ## i18n support
 
 ### Language
 
-Include libraries with lang file. eg) <code>summernote-ko-KR.js</code>.
+Include the file of the language after Summernote, for example <code>summernote-ko-KR.js</code>.
 
 {% highlight html %}
+<link href="{{ site.cdn }}/bootstrap@{{ site.bootstrap3_version }}/dist/css/bootstrap.min.css" rel="stylesheet">
+<script src="{{ site.cdn }}/jquery@{{ site.jquery_version }}/dist/jquery.min.js"></script>
+<script src="{{ site.cdn }}/bootstrap@{{ site.bootstrap3_version }}/dist/js/bootstrap.min.js"></script>
 
-<link href="{{ site.bootstrap_css }}" rel="stylesheet">
-<script src="{{ site.jquery_js }}"></script>
-<script src="{{ site.bootstrap_js }}"></script>
-
-<link href="summernote.css" rel="stylesheet">
-<script src="summernote.min.js"></script>
+<link href="{{ site.cdn }}/summernote@{{ site.version }}/dist/summernote.min.css" rel="stylesheet">
+<script src="{{ site.cdn }}/summernote@{{ site.version }}/dist/summernote.min.js"></script>
 
 <!-- include summernote-ko-KR -->
-<script src="lang/summernote-ko-KR.js"></script>
-
+<script src="{{ site.cdn }}/summernote@{{ site.version }}/dist/lang/summernote-ko-KR.min.js"></script>
 {% endhighlight %}
 
-Run the script with locale option.
+Set the `lang` option.
 
 {% highlight javascript %}
 $(document).ready(function() {
-$('#summernote').summernote({
-lang: 'ko-KR' // default: 'en-US'
-});
+  $('#summernote').summernote({
+    lang: 'ko-KR' // default: 'en-US'
+  });
 });
 {% endhighlight %}
 
@@ -296,21 +345,28 @@ lang: 'ko-KR' // default: 'en-US'
   });
 </script>
 
-More Summernote languages: [languages]({{ site.repository }}/tree/main/public/lang)
+See the [list of languages]({{ site.repository }}/tree/main/public/lang)
 
 ## Integration
 
-3rd parties available in django, rails, angular and so on.
+These packages of other developers connect Summernote to a framework. All of them were released before v{{ site.version }}, so check which version of Summernote they use.
 
 ### Django
 
-Handy update for your django admin page.
+- [django-summernote](https://github.com/lqez/django-summernote){:target="\_blank"} adds Summernote to the Django admin and to your forms. It is on [PyPI](https://pypi.org/project/django-summernote/){:target="\_blank"}; the last release is 0.8.20.0 of 2021.
 
-- [django-summernote](https://github.com/lqez/django-summernote){:target="\_blank"}
-- [summernote plugin for Django](https://pypi.python.org/pypi/django-summernote){:target="\_blank"}
+### Rails
+
+- [summernote-rails](https://github.com/hackerwins/summernote-rails){:target="\_blank"} adds Summernote to the asset pipeline. The last release is 0.8.12.0 of 2019, for Summernote 0.8.12.
+
+### Angular
+
+- [ngx-summernote](https://github.com/lula/ngx-summernote){:target="\_blank"} is for Angular. Its last release, 1.0.0 of 2023, is for Angular 14 to 16.
+- [angular-summernote](https://github.com/outsideris/angular-summernote){:target="\_blank"} is for AngularJS (1.x) and has not changed since 2020.
 
 ### React
 
-To use Summernote with React, you can use `react-summernote` package.
+- [@easylogic/react-summernote](https://github.com/easylogic/react-summernote){:target="\_blank"} is for React 18. The last release is 0.1.4 of 2024.
+- [react-summernote](https://github.com/hackerwins/react-summernote){:target="\_blank"} is for React 15. The last release is 2.0.2 of 2020.
 
-- [react-summernote](https://github.com/easylogic/react-summernote){:target="\_blank"}
+There are more in the list of [connectors](https://github.com/summernote/awesome-summernote#connectors){:target="\_blank"} in awesome-summernote, for example for Svelte and Flutter.
