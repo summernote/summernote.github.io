@@ -23,3 +23,14 @@ markdown: kramdown
 
 plugins_dir:
   - jekyll-sitemap
+
+# Files for working on the site, not part of it. Setting this replaces
+# Jekyll's default list, which is why Gemfile is here.
+exclude:
+  - DESIGN.md
+  - PRODUCT.md
+  - README.md
+  - Gemfile
+  - Gemfile.lock
+  - node_modules
+  - vendor
