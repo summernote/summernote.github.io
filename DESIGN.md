@@ -64,8 +64,10 @@ script title, the photo and the round icons.
 
 ## Colors
 
-The values are variables in `_sass/_variables.scss`. Only the code colours in
-`_syntax-highlighting.scss` and the shade over the home photo are written out.
+The values are variables in `_sass/_variables.scss`. Written out are
+only the code colours in `_syntax-highlighting.scss`, the shade over the home
+photo and the background of the features in `_index.scss`, and the label in
+`_includes/ad.html`, which cannot use the variables.
 
 - **Sea** (`#0a6c93`): the bar with white text, links and the focus ring.
   **Sea dark** (`#085574`): links on hover and the menu on small screens.
@@ -103,11 +105,13 @@ Bootstrap 3's Helvetica stack. Documentation is 16px with lines of at most
 
 ## Elevation & Depth
 
-Flat. There are no shadows; layers are told apart by white against the canvas.
+Flat: layers are told apart by white against the canvas. The one shadow is under
+the search results, which open over the page.
 
 ## Shapes
 
-Square corners. The round shapes are the home page icons.
+Square corners, apart from 1px on buttons and 3 to 4px on the search field and
+its results. The round shapes are the home page icons.
 
 ## Components
 

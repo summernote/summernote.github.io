@@ -96,12 +96,25 @@ Without a <code>form</code>, put a <code>div</code> where you want the editor.
 <div id="summernote">Hello Summernote</div>
 {% endhighlight %}
 
-In a <code>form</code>, use a <code>textarea</code> with a <code>name</code>. Summernote keeps its value up to date, so that your server receives the content under that name. Set <code>method="post"</code>: with <code>get</code>, the content becomes part of the URL, whose length is limited.
+In a <code>form</code>, use a <code>textarea</code> with a <code>name</code>. Summernote keeps its value up to date, so that your server receives the content under that name. Changes in the code view follow when the user leaves the code view. Set <code>method="post"</code>: with <code>get</code>, the content becomes part of the URL, whose length is limited.
 
 {% highlight html %}
 <form method="post">
   <textarea id="summernote" name="editordata"></textarea>
 </form>
+{% endhighlight %}
+
+To include what is in an open code view, close the code view when the form is submitted. This also applies the [filter of the code view](/deep-dive/#xss-protection-for-codeview). Run this when the document is ready:
+
+{% highlight javascript %}
+$('form').on('submit', function() {
+  $(this).find('textarea').each(function() {
+    var $note = $(this);
+    if ($note.data('summernote') && $note.summernote('codeview.isActivated')) {
+      $note.summernote('codeview.deactivate');
+    }
+  });
+});
 {% endhighlight %}
 
 Anyone can send a request to your server without the editor, so sanitize the HTML there.
@@ -197,6 +210,8 @@ import 'summernote/dist/summernote-lite.js';
 $('#summernote').summernote();
 {% endhighlight %}
 
+The stylesheet loads the icon fonts, so the bundler has to handle CSS and font files. Vite does this by default. For esbuild, add `--loader:.woff2=file --loader:.woff=file --loader:.ttf=file --loader:.eot=file`.
+
 Bootstrap 5, the languages and the plugins look for a global `jQuery`. Set it in a file of its own, because imports run before the other code of a file:
 
 {% highlight javascript %}
@@ -215,8 +230,10 @@ import 'summernote/dist/summernote-bs5.css';
 import 'summernote/dist/summernote-bs5.js';
 import 'summernote/dist/lang/summernote-ko-KR.js';
 
-$('#summernote').summernote({
-  lang: 'ko-KR'
+$(document).ready(function() {
+  $('#summernote').summernote({
+    lang: 'ko-KR'
+  });
 });
 {% endhighlight %}
 
@@ -230,19 +247,19 @@ npm install --save-dev @types/jquery
 
 Remove `@types/summernote` and your own declaration of `summernote()`, if you have them.
 
+If you write `jquery-global.js` of the [bundler example](#bundler) as a `.ts` file, set the global with `Object.assign(window, { jQuery: $, $: $ })`. If TypeScript does not accept the import of a CSS file, add a file `css.d.ts` with `declare module '*.css';`.
+
 ## Basic API
 
-Initialize Summernote
+Initialize Summernote.
 
 {% highlight javascript %}
 $('#summernote').summernote();
 {% endhighlight %}
 
-Initialize Summernote with options
-
 ### Height and Focus
 
-With the `focus` option, the editor gets the focus when it is created.
+Pass an object to initialize Summernote with options. With the `focus` option, the editor gets the focus when it is created.
 
 {% highlight javascript %}
 $('#summernote').summernote({
@@ -273,15 +290,15 @@ Without a height, the editor grows with its content.
 
 ### Destroy
 
-Destroy Summernote.
+Remove the editor and show the original element again. Only the first matched editor is destroyed.
 
 {% highlight javascript %}
 $('#summernote').summernote('destroy');
 {% endhighlight %}
 
-### get &amp; set Code
+### Get &amp; set code
 
-Get the HTML contents of the first summernote in the set of matched elements.
+Get the HTML content of the first matched editor.
 
 {% highlight javascript %}
 var markupStr = $('#summernote').summernote('code');
@@ -293,7 +310,7 @@ If there are several editors, get the HTML of the second one with <a href="https
 var markupStr = $('.summernote').eq(1).summernote('code');
 {% endhighlight %}
 
-A string of HTML to set as the content of each matched element.
+Pass a string of HTML to set the content. Like the other methods, this changes only the first matched editor. Use <a href="https://api.jquery.com/each/">each</a> of jQuery to change several.
 
 {% highlight javascript %}
 var markupStr = 'hello world';
@@ -345,7 +362,7 @@ $(document).ready(function() {
   });
 </script>
 
-See the [list of languages]({{ site.repository }}/tree/main/public/lang)
+See the [list of languages]({{ site.repository }}/tree/main/public/lang).
 
 ## Integration
 

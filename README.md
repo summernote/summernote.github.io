@@ -61,6 +61,10 @@ demos and the snippets take it from there. The versions of jQuery, Bootstrap
 and CodeMirror are in the same file. When you change one that is loaded with an
 `integrity` hash, update the hash too.
 
+The size of the JavaScript on the home page is written by hand. Measure it again
+with `gzip -9 -c dist/summernote.min.js | wc -c`, and update the text and the
+comment in `index.html`.
+
 ### Ads
 
 Ads belong only in fixed slots, made with `_includes/ad.html`:
@@ -82,5 +86,6 @@ The [impeccable](https://impeccable.style) design skill is in
 `DESIGN.md` (how it looks today).
 
 The first run downloads its engine from the network and checks it against
-`scripts/engine-checksums.txt`. To turn off its anonymous usage data, run
+`.claude/skills/impeccable/scripts/engine-checksums.txt`. To turn off its
+anonymous usage data, run
 `.claude/skills/impeccable/scripts/impeccable telemetry off`.
