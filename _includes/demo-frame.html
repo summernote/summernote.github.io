@@ -1,0 +1,5 @@
+{%- comment -%}
+Runs the page in `html` in a frame of its own, for demos that need other
+styles than this site. Pass id, title, height and html.
+{%- endcomment -%}
+<iframe id="{{ include.id }}" title="{{ include.title }}" srcdoc="{{ include.html | strip | escape }}" width="100%" height="{{ include.height }}" style="border: 0"></iframe>
