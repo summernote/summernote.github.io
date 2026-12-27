@@ -2,101 +2,17 @@
 layout: doc
 bodyClass: doc
 title: Plugins
-description: Add to Summernote's features and extend the editors abilities
-permalink: /plugins
+description: Add buttons and features to the editor with plugins, or write your own.
+permalink: /plugins/
 menu: true
 ---
-
-## Plugins
-
-This page is currently a Work In Progress, we welcome contributions to update or add explanations. Please do so either by creating an [Issue](https://github.com/summernote/summernote.github.io/issues), or a [Pull Request](https://github.com/summernote/summernote.github.io/pulls).
-
-Before taking on the journey of building a custom plugin, please visit our official repository [awesome-summernote](https://github.com/summernote/awesome-summernote){:target="_blank"}. Which contains user contributed plugins. This may save you a lot of time building your own, or afford you the opportunity to contribute to an already existing plugin, making it better.
-
-### Adding a Plugin
-Adding a Plugin to Summernote is as easy as adding Summernote to the page you want Summernote to appear in.
-
-Most scripts don't require you to add a CSS file, although some plugins depending on the functionality of the script may require you to add necessary styles, either inline in the page, or by adding a link to the CSS file to add it's required styles. Some Plugins may also dynamically add styles to the DOM when initialised.
-
-We typically load the Plugin Script after loading the Summernote Script.
-
-Most scripts are added in the head area of the typical HTML page.
-
-{% highlight html %}
-<!DOCTYPE html>
-<html lang="en">
-  <head>
-    <!-- include libraries(jQuery, bootstrap) -->
-    <link href="{{ site.bootstrap_css }}" rel="stylesheet">
-    <script src="{{ site.jquery_js }}"></script>
-    <script src="{{ site.bootstrap_js }}"></script>
-
-    <!-- include summernote css/js -->
-    <link href="{{ site.summernote_css }}" rel="stylesheet">
-    <script src="{{ site.summernote_js }}"></script>
-
-    <!-- include plugin -->
-    <script src="[folder where script is located]/[plugin script].js"></script>
-  </head>
-  <body>
-{% endhighlight %}
-
-Other things that may need to be loaded along with the plugin file, might be language files, which should follow the plugin inclusion.
-
-For those new to using Javascript, loading Plugins after the main Summernote script, then loading language files if needed are done in this manner as some scripts are designed to execute upon loading and need to be done in order so they have access to functions they may need which would be available in the preceding script. This is more commonly the reason some scripts don't function correctly until they are put into an order that allows them to function correctly.
-
-### Adding the Interactive Modules.
-Adding the Interactive Module to Summernote is as easy as calling the options available in Summernote when we initialize the Summernote Editor.
-
-Adding interaction to the Toolbar.
-
-{% highlight javascript %}
-$(document).ready(function() {
-  $('#summernote').summernote({
-    toolbar:[
-
-      // This is a Custom Button in a new Toolbar Area
-      ['custom', ['examplePlugin']],
-
-      // You can also add Interaction to an existing Toolbar Area
-      ['style', ['style' ,'examplePlugin']]
-    ]
-  });
-});
-{% endhighlight %}
-
-Adding interaction to a Popover
-
-{% highlight javascript %}
-$(document).ready(function() {
-  $('#summernote').summernote({
-    popover: {
-      image: [
-
-        // This is a Custom Button in a new Toolbar Area
-        ['custom', ['examplePlugin']],
-        ['imagesize', ['imageSize100', 'imageSize50', 'imageSize25']],
-        ['float', ['floatLeft', 'floatRight', 'floatNone']],
-        ['remove', ['removeMedia']]
-      ]
-    }
-  });
-});
-{% endhighlight %}
-
-### Creating Plugins
-For those uninitiated with script styling, we'd like to point out that comments (`// This is a comment`) inline in the code area's describe what is happening, or what options you can change in the code areas below the comment. While this may not always be the style of others, we just wanted to make sure while your reading through the examples below that there isn't any confusion on which parts the comments may be describing.
-
-{% highlight javascript %}
+{% capture plugin_js %}{% raw %}
 /**
+ * summernote-ext-example.js
  *
- * copyright [year] [your Business Name and/or Your Name].
- * email: your@email.com
- * license: Your chosen license, or link to a license file.
- *
+ * Adds a button that asks for a text and inserts it highlighted.
  */
-(function (factory) {
-  /* Global define */
+(function(factory) {
   if (typeof define === 'function' && define.amd) {
     // AMD. Register as an anonymous module.
     define(['jquery'], factory);
@@ -107,238 +23,323 @@ For those uninitiated with script styling, we'd like to point out that comments 
     // Browser globals
     factory(window.jQuery);
   }
-}(function ($) {
-/**
- * @class plugin.examplePlugin
- *
- * example Plugin
-*/
-{% endhighlight %}
-
-#### Language
-If your Plugin contains textual context we need to extend the Language `lang` references within the Summernote script to add our own language references.
-
-To access the language translations variables in your plugin script you can simply use `lang.examplePlugin.exampleText`.
-
-{% highlight javascript %}
-  $.extend(true,$.summernote.lang, {
-    'en-US': { /* US English(Default Language) */
+}(function($) {
+  // 1. The texts, for each language
+  $.extend(true, $.summernote.lang, {
+    'en-US': {
       examplePlugin: {
-        exampleText: 'Example Text',
-        dialogTitle: 'Example Plugin',
-        okButton: 'OK'
+        title: 'Insert highlighted text',
+        label: 'Text',
+        insert: 'Insert'
+      }
+    },
+    'ko-KR': {
+      examplePlugin: {
+        title: '강조한 글 넣기',
+        label: '글',
+        insert: '넣기'
       }
     }
   });
-{% endhighlight %}
 
-You can also create language files to link into your pages just like adding language files into Summernote itself, and using the format exactly like the code above.
+  // 2. The default options
+  var defaults = {
+    icon: '<i class="note-icon-pencil"></i>',
+    color: '#ffff00'
+  };
 
-### Plugin Options
-This allows us to add options to our plugin to modify behaviour on a user based configuration.
-
-{% highlight javascript %}
-  $.extend($.summernote.options, {
-    examplePlugin: {
-      icon: '<i class="note-icon-pencil"/>',
-      tooltip: 'Example Plugin Tooltip'
-    }
-  });
-{% endhighlight %}
-
-### The Plugin Functionality
-This section is the Functional part of the Plugin.
-
-{% highlight javascript %}
   $.extend($.summernote.plugins, {
     /**
-     *  @param {Object} context - context object has status of editor.
+     * @param {Object} context - the editor that the plugin belongs to
      */
-    'examplePlugin':function (context) {
-{% endhighlight %}
+    'examplePlugin': function(context) {
+      var self = this;
+      var ui = $.summernote.ui; // creates buttons and dialogs in the style of the page
+      var options = context.options;
+      var lang = options.langInfo.examplePlugin;
+      var settings = $.extend({}, defaults, options.examplePlugin);
 
-The vars below are not all needed, what you need depends on what your trying accompish with your plugin. Most commonly you need `self`, `ui`, `options`, and `lang`.
-
-{% highlight javascript %}
-      var self      = this,
-
-         // ui has renders to build ui elements
-         // for e.g. you can create a button with 'ui.button'
-          ui        = $.summernote.ui,
-          $note     = context.layoutInfo.note,
-
-          // contentEditable element
-          $editor   = context.layoutInfo.editor,
-          $editable = context.layoutInfo.editable,
-          $toolbar  = context.layoutInfo.toolbar,
-
-          // options holds the Options Information from Summernote and what we extended above.
-          options   = context.options,
-
-          // lang holds the Language Information from Summernote and what we extended above.
-          lang      = options.langInfo;
-
-      context.memo('button.examplePlugin', function () {
-
-        // Here we create a button
-        var button = ui.button({
-
-          // icon for button
-          contents: options.examplePlugin.icon,
-
-          // tooltip for button
-          tooltip: lang.examplePlugin.tooltip,
-
-          // Keep button from being disabled when in CodeView
-          codeviewKeepButton: true,
-
-          click:function (e) {
-            context.invoke('examplePlugin.show');
-          }
-        });
-        return button.render();
+      // 3. The button, which gets the name `examplePlugin`
+      context.memo('button.examplePlugin', function() {
+        return ui.button({
+          contents: settings.icon,
+          tooltip: lang.title,
+          click: context.createInvokeHandler('examplePlugin.show')
+        }).render();
       });
-{% endhighlight %}
 
-This section performs functions when the Plugin is first initialised. Note, this is when the Plugin is loaded, not when the Plugin is used.
-
-{% highlight javascript %}
+      // 4. Runs when the editor is created
       this.initialize = function() {
+        var $container = options.dialogsInBody ? $(document.body) : options.container;
+        var id = 'note-example-text-' + options.id; // unique for each editor
 
-        // This is how we can add a Modal Dialog to allow users to interact with the Plugin.
+        this.$dialog = ui.dialog({
+          title: lang.title,
+          fade: options.dialogsFade,
+          lang: options.langInfo,
+          body:
+            '<div class="form-group note-form-group">' +
+              '<label for="' + id + '" class="note-form-label">' + lang.label + '</label>' +
+              '<input id="' + id + '" class="form-control note-input note-example-text" type="text">' +
+            '</div>',
+          footer:
+            '<button type="button" class="btn btn-primary note-btn note-btn-primary note-example-btn">' +
+              lang.insert +
+            '</button>'
+        }).render().appendTo($container);
+      };
 
-        // get the correct container for the plugin how it's attached to the document DOM.
-        // Using the current latest development branch, you can now use $.summernote.interface;
-        // to return which Summernote is being used to be able to adjust the modal layout to suit.
-        // using this.options.id will return a generated timestamp when Summernote was initiliased
-        // on page to allow using unique ID's.
-        var $container = options.dialogsInBody ? $(document.body) : $editor;
+      // 5. Runs when the editor is destroyed: remove what `initialize` added
+      this.destroy = function() {
+        ui.hideDialog(this.$dialog);
+        this.$dialog.remove();
+      };
 
-        // Build the Body HTML of the Dialog.
-        var body = '<div class="form-group">' +
-                   '</div>';
+      // 6. Runs on a click on the button
+      this.show = function() {
+        // The editor loses the caret to the dialog, so keep it
+        context.invoke('editor.saveRange');
+
+        this.askText().then(function(text) {
+          context.invoke('editor.restoreRange');
+          if (text) {
+            var $mark = $('<mark>').css('background-color', settings.color).text(text);
+            context.invoke('editor.insertNode', $mark[0]);
+          }
+        }, function() {
+          context.invoke('editor.restoreRange');
+        });
+      };
+
+      // 7. Opens the dialog. The promise is rejected if the user closes it.
+      this.askText = function() {
+        var $input = this.$dialog.find('.note-example-text').val('');
+        var $button = this.$dialog.find('.note-example-btn');
+
+        return $.Deferred(function(deferred) {
+          var submit = function(event) {
+            event.preventDefault();
+            deferred.resolve($input.val());
+            ui.hideDialog(self.$dialog);
+          };
+
+          ui.onDialogShown(self.$dialog, function() {
+            context.triggerEvent('dialog.shown');
+            $input.trigger('focus').on('keydown', function(event) {
+              if (event.key === 'Enter') {
+                submit(event);
+              }
+            });
+            $button.on('click', submit);
+          });
+
+          ui.onDialogHidden(self.$dialog, function() {
+            $input.off();
+            $button.off();
+            if (deferred.state() === 'pending') {
+              deferred.reject();
+            }
+          });
+
+          ui.showDialog(self.$dialog);
+        }).promise();
+      };
+    }
+  });
+}));
+{% endraw %}{% endcapture %}
+
+## Plugins
+
+Before you write a plugin, look at [awesome-summernote](https://github.com/summernote/awesome-summernote){:target="_blank"}. The list may already have what you need.
+
+### Adding a Plugin
+
+Load the script of the plugin after Summernote. Some plugins also have a stylesheet, or language files that go after the script.
+
+Summernote comes with three plugins in `dist/plugin`: `databasic`, `hello` and `specialchars`. This page uses `specialchars`, which adds a dialog with special characters. Its icon comes from Font Awesome 4.
+
+{% highlight html %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Summernote with a plugin</title>
+  <!-- include libraries(jQuery, bootstrap) -->
+  <link href="{{ site.cdn }}/bootstrap@{{ site.bootstrap3_version }}/dist/css/bootstrap.min.css" rel="stylesheet">
+  <script src="{{ site.cdn }}/jquery@{{ site.jquery_version }}/dist/jquery.min.js"></script>
+  <script src="{{ site.cdn }}/bootstrap@{{ site.bootstrap3_version }}/dist/js/bootstrap.min.js"></script>
+
+  <!-- include summernote css/js -->
+  <link href="{{ site.cdn }}/summernote@{{ site.version }}/dist/summernote.min.css" rel="stylesheet">
+  <script src="{{ site.cdn }}/summernote@{{ site.version }}/dist/summernote.min.js"></script>
+
+  <!-- include the plugin, and the font of its icon -->
+  <link href="{{ site.cdn }}/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+  <script src="{{ site.cdn }}/summernote@{{ site.version }}/dist/plugin/specialchars/summernote-ext-specialchars.js"></script>
+</head>
+<body>
+  <div id="summernote"><p>Hello Summernote</p></div>
+  <script>
+    $('#summernote').summernote({
+      toolbar: [
+        ['font', ['bold', 'underline', 'clear']],
+        ['insert', ['link', 'picture', 'specialchars']]
+      ]
+    });
+  </script>
+</body>
+</html>
 {% endhighlight %}
 
-See the section "Modal Markup" for element markup options inside Modals.
+### Add the button of a plugin {#adding-the-interactive-modules}
+
+A plugin gives its button a name. Add the name to the `toolbar` option, in a group of its own or in another one. The examples use `examplePlugin`, the plugin of the [next section](#creating-plugins).
 
 {% highlight javascript %}
-        // Build the Footer HTML of the Dialog.
-        var footer = '<button href="#" class="btn btn-primary note-examplePlugin-btn">' + lang.examplePlugin.okButton + '</button>'
-      }
-      this.$dialog = ui.dialog({
+$(document).ready(function() {
+  $('#summernote').summernote({
+    toolbar: [
+      ['style', ['style']],
+      ['font', ['bold', 'underline', 'clear']],
+      ['insert', ['link', 'picture']],
 
-        // Set the title for the Dialog. Note: We don't need to build the markup for the Modal
-        // Header, we only need to set the Title.
-        title: lang.examplePlugin.dialogTitle,
-
-        // Set the Body of the Dialog.
-        body: body,
-
-        // Set the Footer of the Dialog.
-        footer: footer
-
-      // This adds the Modal to the DOM.
-      }).render().appendTo($container);
-    };
-    this.destroy = function () {
-      ui.hideDialog(this.$dialog);
-      this.$dialog.remove();
-    };
-    this.bindEnterKey = function ($input, $btn) {
-      $input.on('keypress', function (event) {
-        if (event.keyCode === 13) $btn.trigger('click');
-      });
-    };
-    this.bindLabels = function () {
-      self.$dialog.find('.form-control:first').focus().select();
-      self.$dialog.find('label').on('click', function () {
-        $(this).parent().find('.form-control:first').focus();
-      });
-    };
-    this.show = function () {
-      var $img = $($editable.data('target'));
-      var editorInfo = {
-
-      };
-      this.showexamplePluginDialog(editorInfo).then(function (editorInfo) {
-        ui.hideDialog(self.$dialog);
-        $note.val(context.invoke('code'));
-        $note.change();
-      });
-    };
-    this.showexamplePluginDialog = function(editorInfo) {
-      return $.Deferred(function (deferred) {
-        ui.onDialogShown(self.$dialog, function () {
-          context.triggerEvent('dialog.shown');
-          $editBtn.click(function (e) {
-            e.preventDefault();
-            deferred.resolve({
-
-            });
-          });
-          self.bindEnterKey($editBtn);
-          self.bindLabels();
-        });
-        ui.onDialogHidden(self.$dialog, function () {
-          $editBtn.off('click');
-          if (deferred.state() === 'pending') deferred.reject();
-        });
-        ui.showDialog(self.$dialog);
-      });
-    };
-  }
-})));
+      // a group for the button of the plugin
+      ['custom', ['examplePlugin']]
+    ]
+  });
+});
 {% endhighlight %}
+
+The button can also be in a popover, here in the one of images. Your `popover` option replaces the default one, so list the popovers and buttons that you want to keep.
+
+{% highlight javascript %}
+$(document).ready(function() {
+  $('#summernote').summernote({
+    popover: {
+      image: [
+        ['resize', ['resizeFull', 'resizeHalf', 'resizeQuarter', 'resizeNone']],
+        ['float', ['floatLeft', 'floatRight', 'floatNone']],
+        ['remove', ['removeMedia']],
+        ['custom', ['examplePlugin']]
+      ],
+      link: [
+        ['link', ['linkDialogShow', 'unlink']]
+      ],
+      table: [
+        ['add', ['addRowDown', 'addRowUp', 'addColLeft', 'addColRight']],
+        ['delete', ['deleteRow', 'deleteCol', 'deleteTable']]
+      ]
+    }
+  });
+});
+{% endhighlight %}
+
+### Creating Plugins
+
+This is a complete plugin. It adds a button that opens a dialog, asks for a text and inserts it highlighted. Save it as `summernote-ext-example.js`, load it after Summernote and add `examplePlugin` to the toolbar. It works with all styles of Summernote. Try it with the pencil button:
+
+<div class="example-plugin"><p>Put the caret here and click the pencil.</p></div>
+{::nomarkdown}
+<script>
+{{ plugin_js | strip }}
+</script>
+{:/nomarkdown}
+<script>
+  $(function() {
+    $('.example-plugin').summernote({
+      height: 100,
+      toolbar: [
+        ['font', ['bold', 'underline', 'clear']],
+        ['custom', ['examplePlugin']],
+        ['view', ['codeview']]
+      ]
+    });
+  });
+</script>
+
+{% highlight javascript %}
+{{ plugin_js | strip }}
+{% endhighlight %}
+
+The next sections explain the numbered parts.
+
+#### Language
+
+Part 1 adds the texts of the plugin to those of Summernote. The editor merges the chosen language over `en-US` into `options.langInfo`, so a language without your texts shows the English ones. You can move the other languages to files of their own. Load such a file after Summernote.
+
+#### Options {#plugin-options}
+
+Part 2 has the default options. Users change them under the name of the plugin:
+
+{% highlight javascript %}
+$('#summernote').summernote({
+  toolbar: [
+    ['custom', ['examplePlugin']]
+  ],
+  examplePlugin: {
+    color: '#cce5ff'
+  }
+});
+{% endhighlight %}
+
+Summernote does not merge nested options. The plugin does it itself, so that the icon stays the default here.
+
+#### Functions {#the-plugin-functionality}
+
+`$.summernote.plugins` holds a constructor for each plugin. Every editor on the page creates its own instance and passes its `context`:
+
+- `context.options` has the options of the editor.
+- `context.layoutInfo` has its elements, such as `editor`, `toolbar` and `editable`.
+- `context.memo('button.name', ...)` adds a button, as in part 3.
+- `context.invoke('module.method', ...)` calls a method of the editor or of a plugin, for example `editor.insertNode`. `context.createInvokeHandler` makes a click handler of it.
+
+`initialize` and `destroy` in parts 4 and 5 are called by Summernote. To react to events, set `this.events` as well. The [hello](https://github.com/summernote/summernote/blob/main/public/plugin/hello/summernote-ext-hello.js){:target="_blank"} plugin shows this.
+
+Parts 6 and 7 have names of our own. Commands such as `editor.insertNode` add an undo step and trigger the change event.
 
 ### Modal Markup
-This section explains and shows example of the elements and classes that can be used inside Modals.
 
-Note: You can mix the classes from BS3, BS4 (which are similar) and Lite versions so plugins can be version controlled to Bootstrap or not be Bootstrap specific, or they can be made compatible to work with all (the preferred method).
+`ui.dialog` creates a dialog in the style of the page. The markup of its body and footer is yours. Bootstrap styles its own classes, and the Lite style those that start with `note-`. If you set both, one plugin works with all styles.
 
-The main problem with using markup elements in Summernote Modals becomes evident when trying to work with elements so they are compatible with all versions of Bootstrap or the Lite version of Summernote. To try and aleviate this, there is a settings variable that can be checked `interface`, checking this setting within the plugin will return `BS3`, `BS4` or `Lite` which will allow adding logic control to determine which markup or behaviour the plugin needs use for compatibility, or you can just use a standard layout for the elements and add the appropriate classes to cover all versions (preferred).
+If you do need to know the style, `$.summernote.interface` is `bs3`, `bs4`, `bs5` or `lite`.
 
-Generally, the elements and classes for the version of Bootstrap you want to make a plugin for can use that version of Bootstraps elements, and we have tried, even with the Lite version to keep those as close as we can.
-
-We've included some examples below to facilitate constructing Modals a bit quicker for you.
-
-Any classes with `note-` at their start are primarily the Summernote classes to minimise interfering with other DOM classes that you may be using for other purposes, however, most of the modals use the Bootstrap classes as their primary styling, except for in the Lite version of Summernote, it relies on the `note-*` classes to style elements.
+Ids have to be unique in the page. With several editors, add `options.id` to them as the plugin above does.
 
 #### Form Layout
+
 {% highlight javascript %}
-var body = '<div class="form-group note-form-group">' +
-              '<div class="help-block note-help-block">Helpful text block</div>' +
-            '</div>' +
-            '<div class="form-group note-form-group">' +
-              '<label for="note-input-1" class="control-label note-form-label">Input Label 1</label>' +
-              '<div class="input-group note-input-group">' +
-                '<input type="text" id="note-input-1" class="form-contro note-input">' +
-              '</div>' +
-            '</div>';
+var body =
+  '<div class="form-group note-form-group">' +
+    '<label for="note-input-1" class="note-form-label">Input Label 1</label>' +
+    '<input type="text" id="note-input-1" class="form-control note-input">' +
+    '<div class="help-block form-text note-help-block">Helpful text block</div>' +
+  '</div>';
 {% endhighlight %}
 
 #### Tabbed Panes Layout
+
+The first tab belongs to the last pane, because the Lite style shows the last pane until the user chooses another one. Bootstrap shows the pane that is `active`.
+
 {% highlight javascript %}
-var body = '<ul class="nav note-nav nav-tabs note-nav-tabs">' +
-              '<li class="nav-item note-nav-item active">' +
-                '<a class="nav-link note-nav-link active" href="#note-pane-1" data-toggle="tab">Pane 1</a>' +
-              '</li>' +
-              '<li class="nav-item note-nav-item active">' +
-                '<a class="nav-link note-nav-link active" href="#note-pane-2" data-toggle="tab">Pane 2</a>' +
-              '</li>' +
-              '<li class="nav-item note-nav-item active">' +
-                '<a class="nav-link note-nav-link active" href="#note-pane-3" data-toggle="tab">Pane 3</a>' +
-              '</li>' +
-            '</ul>' +
+var tab = function(id, title, active) {
+  return '<li class="nav-item note-nav-item' + active + '">' +
+    // Bootstrap 5 reads data-bs-toggle, Bootstrap 3 and 4 data-toggle
+    '<a class="nav-link note-nav-link' + active + '" href="#' + id + '" data-toggle="tab" data-bs-toggle="tab">' +
+      title +
+    '</a>' +
+  '</li>';
+};
 
-// Pane 2
-            '<div class="tab-content note-tabe-content" id="note-pane-2">' +
-            '</div>';
-
-// Pane 3
-            '<div class="tab-content note-tabe-content" id="note-pane-3">' +
-            '</div>';
-
-// Pane 1, is added last due to how the Styling works to make this Panel active and visible.
-            '<div class="tab-content note-tabe-content active" id="note-pane-1">' +
-            '</div>';
+var body =
+  '<ul class="nav nav-tabs note-nav note-nav-tabs">' +
+    tab('note-pane-1', 'Pane 1', ' active') +
+    tab('note-pane-2', 'Pane 2', '') +
+    tab('note-pane-3', 'Pane 3', '') +
+  '</ul>' +
+  '<div class="tab-content note-tab-content">' +
+    '<div class="tab-pane note-tab-pane" id="note-pane-2">Content 2</div>' +
+    '<div class="tab-pane note-tab-pane" id="note-pane-3">Content 3</div>' +
+    '<div class="tab-pane note-tab-pane active" id="note-pane-1">Content 1</div>' +
+  '</div>';
 {% endhighlight %}

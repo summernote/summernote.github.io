@@ -1,37 +1,37 @@
+// The menu that slides in on small screens
 $(function () {
-  // sliding sidebar
-  var $sidebar = $('.navbar-collapse');
-  var $navbarButton = $('.navbar-toggle');
-  var defaultSidebarMargin = $sidebar.css('margin-left');
+  var $header = $('.site-header');
+  var $toggle = $('.menu-toggle');
 
-  var isSidebarShown = function () {
-    return $sidebar.css('margin-left') === '0px';
+  var isOpen = function () {
+    return $toggle.attr('aria-expanded') === 'true';
   };
 
-  var hideSidebar = function () {
-    $navbarButton.removeClass('in');
-    $sidebar.css('margin-left', defaultSidebarMargin);
+  var setOpen = function (open) {
+    $toggle.attr('aria-expanded', String(open));
+    $header.toggleClass('menu-open', open);
   };
 
-  var showSidebar = function () {
-    $navbarButton.addClass('in');
-    $sidebar.css('margin-left', '0%');
-  };
-
-  var toggleSidebar = function () {
-    if (isSidebarShown()) {
-      hideSidebar();
-    } else {
-      showSidebar();
-    }
-  };
-
-  $(document.body).click(function (e) {
-    var $target = $(e.target);
-    if ($target.closest('.navbar-toggle').length) {
-      toggleSidebar();
-    } else if (!$target.closest('.collapse').length) {
-      hideSidebar();
-    }
+  $toggle.on('click', function () {
+    setOpen(!isOpen());
   });
+
+  // A search result on this page moves the page without leaving it.
+  $header.on('click', '.site-menu a', function () {
+    setOpen(false);
+  });
+
+  $(document)
+    .on('keydown', function (e) {
+      if (e.key === 'Escape' && isOpen() && !e.isDefaultPrevented()) {
+        setOpen(false);
+        $toggle.trigger('focus');
+      }
+    })
+    // A click or the focus outside the header closes the menu.
+    .on('click focusin', function (e) {
+      if (isOpen() && !$(e.target).closest('.site-header').length) {
+        setOpen(false);
+      }
+    });
 });

@@ -1,61 +1,79 @@
-// https://github.com/ghiculescu/jekyll-table-of-contents
-(function ($) {
-  var fixedEncodeURIComponent = function (str) {
-    return encodeURIComponent(str).replace(/[!'()*]/g, function (c) {
-      return '%' + c.charCodeAt(0).toString(16);
-    });
-  };
+// The "On this page" list of a documentation page: every h2, with its h3s
+// below it. Also makes wide code and tables scroll inside themselves.
+$(function () {
+  var $toc = $('#toc');
+  if (!$toc.length) {
+    return;
+  }
 
-  var getLevel = function (ele) {
-    return parseInt(ele.nodeName.replace('H', ''), 10);
-  };
+  var $content = $('.doc-content');
+  var $box = $('.doc-toc');
+  var details = $box.find('details')[0];
+  var wide = window.matchMedia('(min-width: 1025px)');
 
-  $.fn.toc = function (options) {
-    var $container = $(this);
-    var $headers = $('h1, h2, h3, h4').filter(function () {
-      var $header = $(this);
-      var prevName = $header.prev().attr('name');
-      if (!$header.attr('id') && prevName) {
-        $header.attr('id', $header.attr('id', prevName.replace(/\./g, '-')));
+  // List
+  var $list = $('<ul class="nav"></ul>');
+  var $sublist = null;
+
+  $content.find('h2[id], h3[id]').not('.note-editor *').each(function () {
+    var $item = $('<li></li>').append(
+      $('<a></a>').attr('href', '#' + this.id).text($(this).text())
+    );
+    if (this.nodeName === 'H2' || !$list.children().length) {
+      $sublist = null;
+      $list.append($item);
+    } else {
+      if (!$sublist) {
+        $sublist = $('<ul class="nav"></ul>').appendTo($list.children().last());
       }
-      return $header.attr('id');
-    });
+      $sublist.append($item);
+    }
+  });
 
-    if (!$headers.length || !$container.length) {
-      $container.hide();
+  if ($list.children().length) {
+    $toc.append($list);
+    $box.prop('hidden', false);
+  }
+
+  // Always open beside the text; on small screens it opens on request and
+  // closes after a choice.
+  var fit = function () {
+    details.open = wide.matches;
+  };
+  fit();
+  wide.addEventListener('change', fit);
+  $toc.on('click', 'a', function () {
+    if (!wide.matches) {
+      details.open = false;
+    }
+  });
+
+  // Mark the section being read and keep its entry in view
+  $(document.body).on('activate.bs.scrollspy', function () {
+    $toc.find('[aria-current]').removeAttr('aria-current');
+    var $link = $toc.find('.active > a').last().attr('aria-current', 'true');
+    if (!wide.matches || !$link.length) {
       return;
     }
+    var box = $box[0].getBoundingClientRect();
+    var link = $link[0].getBoundingClientRect();
+    if (link.top < box.top || link.bottom > box.bottom) {
+      $box[0].scrollTop += link.top - box.top - box.height / 2;
+    }
+  }).scrollspy({ target: '#toc', offset: $('.site-header').height() + 90 });
 
-    var level = getLevel($headers[0]);
-    var html = '<ul class="nav">';
-
-    $headers.each(function (idx, header) {
-      var $header = $(header);
-      var this_level = getLevel(header);
-      if (this_level === level) {
-        html += '<li>'; // same level as before; same indenting
-      } else if (this_level <= level) {
-        // higher level than before; end parent ol
-        for (i = this_level; i < level; i++) {
-          html += '</li></ul>';
-        }
-        html += '<li>';
-      } else if (this_level > level) {
-        // lower level than before; expand the previous to contain a ol
-        for (i = this_level; i > level; i--) {
-          html += '<ul class="nav"><li>';
-        }
+  // Scrolling boxes need a tab stop for the keyboard
+  $content.find('table').not('.note-editor *').wrap('<div class="table-wrap"></div>');
+  var markScrollers = function () {
+    $content.find('.table-wrap, .highlight pre').each(function () {
+      var name = $(this).is('pre') ? 'Code' : 'Table';
+      if (this.scrollWidth > this.clientWidth) {
+        $(this).attr({ tabindex: 0, role: 'group', 'aria-label': name });
+      } else {
+        $(this).removeAttr('tabindex role aria-label');
       }
-
-      html += '<a href="#' + fixedEncodeURIComponent(header.id) + '">' + $header.text() + '</a>';
-      level = this_level; // update for the next one
     });
-    html += '</ul>';
-
-    $headers.on('click', function () {
-      window.location.hash = this.id;
-    });
-
-    $container.html(html);
   };
-})(jQuery);
+  markScrollers();
+  $(window).on('load resize', markScrollers);
+});

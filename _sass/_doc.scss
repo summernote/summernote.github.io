@@ -1,240 +1,342 @@
-/* Doc layout and footer
+/* Documentation: title and contents beside the text
 -------------------------------------------------- */
+$doc-nav-width: 243px;
+$doc-gap: 50px;
+
 body.doc {
-  margin-top: $header-height;
-
-  &:after {
-    content: "";
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 50%;
-    right: 0;
-    background-color: #fff;
-    z-index: -1;
-  }
-
-  @media screen and (max-width: $screen-width-sm) {
-    background-color: #fff;
-    background-image: none;
-  }
+  background-color: $surface;
+  background-image: none;
 }
 
 .doc-content-wrap {
-  background-color: #fff;
-  padding-left: 50px;
+  min-width: 0;
+}
+
+@media screen and (min-width: $screen-width-sm + 1) {
+  body.doc {
+    background-color: $canvas;
+    @include at2x('/img/img_bg_pattern');
+
+    /* White from the middle of the window to its right edge */
+    &:after {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      right: 0;
+      background-color: $surface;
+      z-index: -1;
+    }
+  }
+
+  html {
+    position: relative;
+    min-height: 100%;
+  }
+
+  .doc-layout {
+    display: grid;
+    grid-template-columns: $doc-nav-width minmax(0, 1fr);
+  }
+
+  .doc-content-wrap {
+    padding: 24px 0 0 $doc-gap;
+    background-color: $surface;
+  }
+
+  .doc-footer {
+    margin-left: $doc-nav-width;
+    padding-left: $doc-gap;
+    background-color: $surface;
+  }
+}
+
+/* The ad has a fixed width (_includes/ad.html): 728px beside the contents,
+   where the text column is 707px, and 320px on phones. It borrows the space
+   next to the column. */
+.doc-content-wrap .site-ad {
+  margin-left: -$page-gutter;
+  margin-right: -$page-gutter;
+
+  @media screen and (min-width: $screen-width-sm + 1) {
+    margin-left: -21px;
+    margin-right: 0;
+  }
+}
+
+/* Title and contents
+-------------------------------------------------- */
+.doc-nav {
+  h1 {
+    margin: 70px 0 8px;
+    font-size: 28px;
+    color: $ink;
+  }
 
   @media screen and (max-width: $screen-width-sm) {
-    width: 92%;
-    padding-left: 0;
-    padding-right: 0;
-    margin: 0 auto;
+    h1 {
+      margin-top: 28px;
+      font-size: 32px;
+    }
+  }
+}
+
+.doc-description {
+  max-width: $text-width;
+  margin-bottom: 0;
+  padding-right: 20px;
+  font-size: 16px;
+  color: $text;
+}
+
+.doc-toc {
+  a {
+    position: relative;
+    display: block;
+    color: $muted;
+  }
+
+  .nav > li > a {
+    &:hover,
+    &:focus {
+      background: none;
+      color: $ink;
+      text-decoration: underline;
+    }
+  }
+
+  @media screen and (max-width: $screen-width-sm) {
+    margin-top: 20px;
+    border: 1px solid $rule;
+
+    summary {
+      display: list-item;
+      padding: 12px 16px;
+      background: $canvas;
+      color: $ink;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    #toc {
+      padding: 8px 0;
+    }
+
+    .nav > li > a {
+      padding: 10px 16px;
+      font-size: 16px;
+    }
+
+    .nav .nav > li > a {
+      padding: 8px 16px 8px 36px;
+      font-size: 15px;
+    }
+  }
+
+  @media screen and (min-width: $screen-width-sm + 1) {
+    /* Stays in view, and scrolls by itself when taller than the window */
+    position: sticky;
+    top: calc(var(--header-height) + 20px);
+    max-height: calc(100vh - var(--header-height) - 40px);
+    margin-top: 40px;
+    overflow-y: auto;
+
+    summary {
+      display: none;
+    }
+
+    .nav > li > a {
+      padding: 9px 10px;
+      font-size: 16px;
+      outline-offset: -3px;
+    }
+
+    .nav .nav > li > a {
+      padding: 5px 10px 5px 26px;
+      font-size: 15px;
+    }
+
+    /* The h3s of a section show while it is being read */
+    .nav .nav {
+      display: none;
+    }
+
+    .nav > .active > .nav {
+      display: block;
+    }
+
+    .active > a {
+      font-weight: bold;
+      color: $ink;
+
+      &:before {
+        content: "";
+        position: absolute;
+        width: 4px;
+        height: 18px;
+        top: 50%;
+        left: 0;
+        margin-top: -9px;
+        background-color: $sky;
+      }
+    }
+  }
+}
+
+/* Text. `:not(.note-editor *)` keeps the live editors as they ship.
+-------------------------------------------------- */
+.doc-content {
+  font-size: 16px;
+  line-height: 1.6;
+  overflow-wrap: break-word;
+
+  h2, h3, h4, h5 {
+    &:not(.note-editor *) {
+      color: $ink;
+      scroll-margin-top: 20px;
+    }
+  }
+
+  h2:not(.note-editor *) {
+    margin: 56px 0 20px;
+    font-size: 26px;
+  }
+
+  h3:not(.note-editor *) {
+    margin: 36px 0 10px;
+    font-size: 20px;
+  }
+
+  h4:not(.note-editor *) {
+    margin: 28px 0 8px;
+    font-size: 17px;
+    font-weight: bold;
+  }
+
+  h5:not(.note-editor *) {
+    margin: 24px 0 8px;
+    font-size: 16px;
+    font-weight: bold;
+  }
+
+  > :first-child {
+    margin-top: 46px !important;
+
+    @media screen and (max-width: $screen-width-sm) {
+      margin-top: 32px !important;
+    }
+  }
+
+  > p,
+  > ul,
+  > ol,
+  > blockquote {
+    max-width: $text-width;
+  }
+
+  > p {
+    margin-bottom: 16px;
+  }
+
+  li {
+    margin-bottom: 4px;
+  }
+
+  a:not(.btn-important):not(.btn):not(.note-editor *) {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  .btn-important {
+    margin: 8px 0 16px;
+  }
+
+  blockquote:not(.note-editor *) {
+    padding: 12px 20px;
+    border: 1px solid $rule;
+    background: $canvas;
+    font-size: 16px;
+
+    > :first-child {
+      margin-top: 0;
+    }
+  }
+}
+
+.doc-content .note-editor {
+  font-size: 14px;
+  line-height: 1.42857;
+}
+
+/* Tables. js/toc.js puts each one in a `.table-wrap`.
+-------------------------------------------------- */
+.table-wrap {
+  margin: 16px 0 28px;
+  overflow-x: auto;
+}
+
+.doc-content table:not(.note-editor *) {
+  width: 100%;
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+
+  th,
+  td {
+    padding: 9px 12px;
+    border: 0;
+    border-bottom: 1px solid $rule;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  th {
+    border-bottom: 2px solid $rule;
+    background: $canvas;
+    color: $ink;
+    white-space: nowrap;
+  }
+
+  td:first-child code {
+    white-space: nowrap;
   }
 
   @media screen and (max-width: $screen-width-xs) {
-    width: 86%;
+    min-width: 560px;
   }
 }
 
-.doc-content {
-  padding-top: 24px;
-
-  @media screen and (max-width: $screen-width-sm) {
-    padding-top: 0;
-  }
-}
-
-/* Doc footer
+/* Footer
 -------------------------------------------------- */
 .doc-footer {
-  margin-top: 150px;
-  padding: 30px 0;
-  border-top: 2px solid #f3f6f9;
-
-  p {
-    color: #7f95a9 !important;
-    font-size: 15px !important;
-  }
-
-  @media screen and (max-width: $screen-width-sm) {
-    margin-top: 70px;
-  }
-}
-
-/* Doc table of contents
--------------------------------------------------- */
-$h2-vertical-margin: 30px;
-$h2-vertical-margin-top: 50px;
-$h2-vertical-margin-bottom: 30px;
-$h3-vertical-margin-top: 16px;
-$h3-vertical-margin-bottom: 8px;
-
-/* sidebar with affix
--------------------------------------------------- */
-$active-line-color: #57c3f5;
-.bs-page-sidebar {
-  margin-top: 48px;
-
-}
-/* By default it's not affixed in mobile views, so undo that */
-.bs-page-sidebar.affix {
-  position: static;
-}
-
-/* First level of nav */
-.bs-page-sidenav {
-  margin: auto 30px;
-  padding: auto 10px;
-  text-shadow: 0 1px 0 #fff;
-  border-radius: 5px;
-}
-
-/* All levels of nav */
-.bs-page-sidebar .nav > li > a {
-  font-size: 16px;
-  display: block;
-  color: #99a2ac;
-  padding: 10px;
-  cursor: pointer;
-}
-.bs-page-sidebar .nav > li > a:hover,
-.bs-page-sidebar .nav > li > a:focus {
-  background-color: transparent;
-  text-decoration: none;
-  position: relative;
+  padding-bottom: 30px;
 
   &:before {
     content: "";
     display: block;
-    position: absolute;
-    width: 4px;
-    height: 18px;
-    top: 50%;
-    left: 0;
-    margin-top: -9px;
-    background-color: $active-line-color;
-  }
-}
-.bs-page-sidebar .nav > .active > a,
-.bs-page-sidebar .nav > .active:hover > a,
-.bs-page-sidebar .nav > .active:focus > a {
-  font-weight: bold;
-  color: #42515f;
-  position: relative;
-
-  &:before {
-    content: "";
-    display: block;
-    position: absolute;
-    width: 4px;
-    height: 18px;
-    top: 50%;
-    left: 0;
-    margin-top: -9px;
-    background-color: $active-line-color;
-  }
-}
-
-/* Nav: second level (shown on .active) */
-.bs-page-sidebar .nav .nav {
-  display: none; /* Hide by default, but at >768px, show it */
-}
-.bs-page-sidebar .nav .nav > li > a {
-  padding-top: 6px;
-  padding-bottom: 6px;
-  padding-left: 30px;
-  font-size: 90%;
-}
-
-/* Nav: third level (shown on .active) */
-.bs-page-sidebar .nav .nav .nav > li > a {
-  padding-top: 3px;
-  padding-bottom: 3px;
-  padding-left: 40px;
-  font-size: 80%;
-}
-
-/* Show and affix the side nav when space allows it */
-@media screen and (min-width: 992px) {
-  .bs-page-sidebar .nav > .active > ul {
-    display: block;
+    margin-bottom: 30px;
+    border-top: 2px solid $rule;
   }
 
-  .bs-page-sidebar.affix {
-    position: fixed;
-    top: $header-height + 20;
+  @media screen and (min-width: $screen-width-sm + 1) {
+    padding-top: 100px;
   }
-
-  .bs-page-sidebar.affix-bottom {
-    position: absolute;
-  }
-
-  .bs-page-sidebar.affix-bottom .nav,
-  .bs-page-sidebar.affix .nav {
-    margin: auto 0;
-  }
-}
-
-@media screen and (min-width: 1000px) {
-  /* Widen the fixed sidebar again */
-  .bs-page-sidebar.affix-bottom,
-  .bs-page-sidebar.affix {
-    width: 220px;
-  }
-}
-
-/* Doc typography
--------------------------------------------------- */
-.doc {
-  h2 {
-    margin: $h2-vertical-margin-top 0 $h2-vertical-margin-bottom;
-    font-size: 26px;
-    color: #42515f;
-  }
-
-  h3 {
-    margin: $h3-vertical-margin-top 0 $h3-vertical-margin-bottom;
-    font-size: 18px;
-    color: #42515f;
-  }
-
-  p, li {
-    font-size: 14px;
-    color: #68747f;
-  }
-
-  blockquote {
-    border-left: 5px solid #f86466;
-    background: white;
-  }
-}
-
-/* Doc sidebar
--------------------------------------------------- */
-.doc-nav {
-  h2 {
-    margin: 74px 0 8px;
-  }
-
-  .muted {
-    font-size: 14px;
-    color: #68747f;
-  }
-
 
   @media screen and (max-width: $screen-width-sm) {
-    display: none;
+    margin-top: 60px;
   }
 }
 
-/* Janky fix for preventing navbar from overlapping
--------------------------------------------------- */
-h2[id] {
-  margin-top: $header-height * -1 !important;
-  padding-top: $header-height + $h2-vertical-margin-top;
-}
+.doc-footer,
+.page-footer {
+  font-size: 15px;
+  color: $muted;
 
-h3[id], h4[id] {
-  margin-top: $header-height * -1 !important;
-  padding-top: $header-height + $h3-vertical-margin-top;
+  a {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
 }

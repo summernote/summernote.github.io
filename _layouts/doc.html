@@ -3,48 +3,24 @@ layout: default
 bodyClass: doc
 ---
 
-<div class="page-container">
-  <div class="row">
-    <div class="col-md-3 doc-nav">
-      <h2>{{ page.title }}</h2>
-      <p class="muted">{{ page.description }}</p>
-      <div class="bs-page-sidebar" side-navbar role="complementary">
-        <div id="toc"></div>
-      </div>
+<div class="page-container doc-page">
+  <main id="main" class="doc-layout" tabindex="-1">
+    <div class="doc-nav">
+      <h1>{{ page.title }}</h1>
+      <p class="doc-description">{{ page.description }}</p>
+      <nav class="doc-toc" aria-label="On this page" hidden>
+        <details>
+          <summary>On this page</summary>
+          <div id="toc"></div>
+        </details>
+      </nav>
     </div>
-    <div class="col-md-9 doc-content-wrap">
-      <div class="doc-content" role="main">{{ content }}</div>
-      <footer class="doc-footer">
-        {% include footer.html %}
-      </footer>
+    <div class="doc-content-wrap">
+      <div class="doc-content">{{ content }}</div>
+      {% include ad.html slot="7128364697" %}
     </div>
-  </div>
+  </main>
+  <footer class="doc-footer">
+    {% include footer.html %}
+  </footer>
 </div>
-<script>
-  $(function () {
-    $("#toc").toc();
-    var $sidebar = $(".bs-page-sidebar");
-    var $body = $(document.body);
-    var $navbar = $(".navbar");
-
-    if ($sidebar.length) {
-      $body.scrollspy({
-        target: ".bs-page-sidebar",
-        offset: $navbar.height(),
-      });
-
-      $sidebar.affix({
-        offset: {
-          top: function () {
-            var offsetTop = $sidebar.offset().top;
-            var nPadding = 85;
-            return (this.top = offsetTop - nPadding - $navbar.height());
-          },
-          bottom: function () {
-            return (this.bottom = $(".bs-page-footer").outerHeight(true));
-          },
-        },
-      });
-    }
-  });
-</script>

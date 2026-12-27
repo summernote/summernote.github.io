@@ -1,9 +1,21 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
   <head>
     {% include head.html %}
+    <style>
+      /* This page loads Bootstrap themes instead of main.css. */
+      h1 { font-size: 24px; }
+      .row > .form-horizontal { padding: 0 15px; }
+    </style>
   </head>
   <body class="{{ page.bodyClass }}">
-    {{ content }}
+    <main id="main">
+      {% unless content contains "<h1" %}
+      <div class="container">
+        <h1>{{ page.title | default: "Theme preview" }}</h1>
+      </div>
+      {% endunless %}
+      {{ content }}
+    </main>
   </body>
 </html>

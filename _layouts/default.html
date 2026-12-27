@@ -1,13 +1,14 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
   <head>
     {% include head.html %}
     <link rel="stylesheet" href="{{ "/css/main.css" | prepend: site.baseurl }}">
   </head>
 
   <body class="{{ page.bodyClass }}">
+    <a class="skip-link" href="#main">Skip to content</a>
     {% include header.html %}
-    
+
     {{ content }}
   </body>
 </html>

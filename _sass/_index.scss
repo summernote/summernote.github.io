@@ -1,383 +1,246 @@
-/* Index layout
+/* Home: photo, title and actions
 -------------------------------------------------- */
-body.index {
-  margin-top: 0 !important;
+$editor-overlap: 48px; // how far the editor reaches up into the photo
 
-  .page-content {
-    padding-bottom: 0 !important;
+.index-hero {
+  padding: 44px $page-gutter (40px + $editor-overlap);
+  background: $ink url("/img/img_main_picture-big.jpg") center / cover no-repeat;
+  /* The photo is lighter on the beach, right behind the title */
+  background-image: linear-gradient(rgba(5, 40, 56, 0.36), rgba(5, 40, 56, 0.36)),
+    url("/img/img_main_picture-big.jpg");
+  text-align: center;
+
+  @media screen and (max-width: $screen-width-xs) {
+    padding: 20px $page-gutter;
   }
 }
-
-/* Index typography
--------------------------------------------------- */
-body.index {
-  h3 img_main_picture{
-    font-size: 18px;
-    font-weight: bold;
-    color: #42515f;
-  }
-
-  p, li {
-    font-size: 13px;
-    color: #6b717a;
-  }
-}
-
-/* Main background image
--------------------------------------------------- */
-.index-main-background {
-  position: absolute;
-  background-image: url("/img/img_main_picture-big.jpg");
-  z-index: -1;
-  width: 100%;
-  height: 466px;
-  background-position: center center;
-  background-repeat: no-repeat;
-  background-size: cover;
-  @include at2x_media('/img/img_main_picture', $screen-width-xs, 'jpg');
-  @media screen and (max-width: $screen-width-xs){
-    height: 210px;
-  }
-}
-
-$index-title-margin: 120px;
-$index-title-margin-xs: 59px;
 
 .index-title {
-  margin-top: $index-title-margin + $header-height;
-  margin-bottom: $index-title-margin;
-  @media screen and (max-width: $screen-width-xs) {
-    margin-top: $index-title-margin-xs + $header-height-xs;
-    margin-bottom: $index-title-margin-xs;
-  }
+  margin: 0;
 }
 
-.index-download {
-  display: inline-block;
+/* The image also holds the tagline, which is text here: show its top only */
+.index-wordmark {
+  width: 432px;
+  max-width: 100%;
+  height: 60px;
+  object-fit: cover;
+  object-position: 0 0;
+
   @media screen and (max-width: $screen-width-xs) {
     display: none;
   }
 }
 
-/* Index section 1
+.index-tagline {
+  display: block;
+  margin-top: 10px;
+  color: $surface;
+  font-size: 22px;
+  font-weight: normal;
+  text-wrap: balance;
+}
+
+.index-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin: 22px 0 0;
+  --focus: #{$surface};
+
+  @media screen and (max-width: $screen-width-xs) {
+    margin-top: 14px;
+
+    a {
+      padding: 10px 14px;
+      font-size: 16px;
+    }
+  }
+}
+
+/* Editor and cards
 -------------------------------------------------- */
 .index-section-1 {
   margin-bottom: 60px;
-  position: relative;
-  @media screen and (max-width: $screen-width-sm) {
-    width: 96%;
-  }
-  @media screen and (max-width: $screen-width-xs) {
-    width: 100%;
-    margin-bottom: 0;
+
+  > .note-editor {
+    margin-top: -$editor-overlap;
   }
 
-  .placeholder {
-    position: absolute;
-    top: 90px;
-    left: 95px;
-    font-size: 34px;
-    color: #e4e5e7;
-    display: none;
-    pointer-events: none;
+  .note-editor.note-frame .note-placeholder {
+    padding: 24px 24px 24px 38px;
+    color: $muted;
+    font-size: 28px;
+    line-height: 1.4;
 
+    /* A caret, to say that this can be typed in */
     &:before {
       content: "";
-      display: inline-block;
-      width: 3px;
-      height: 40px;
-      background-color: #53c3e8;
       position: absolute;
-      left: -14px;
-      top: 3px;
+      left: 26px;
+      top: 26px;
+      width: 3px;
+      height: 34px;
+      background-color: $sky;
+    }
+  }
+
+  .note-editing-area:focus-within .note-placeholder {
+    visibility: hidden;
+  }
+
+  @media screen and (max-width: $screen-width-xs) {
+    margin-bottom: 32px;
+    padding: 0;
+
+    > .note-editor {
+      margin-top: 0;
+      border-left: 0;
+      border-right: 0;
     }
 
-    @media screen and (max-width: $screen-width-xs) {
-      top: 140px;
-      left: 20px;
-      font-size: 24px;
-      width: 90%;
+    .note-editor.note-frame .note-placeholder {
+      padding: 16px 16px 16px 28px;
+      font-size: 22px;
+
       &:before {
-        top: 4px;
-        left: -6px;
-        height: 26px;
+        left: 16px;
+        top: 18px;
+        height: 27px;
       }
     }
   }
 }
 
 .card-list {
-  margin-top: 60px;
-  position: relative;
-  @media screen and (max-width: $screen-width-sm) {
-    .card-list-inner {
-      text-align: center;
-      width: 98%;
-      margin: 0 auto;
-    }
-  }
-  @media screen and (max-width: $screen-width-xs) {
-    margin-top: 33px;
-    margin-right: 0;
-    margin-left: 0;
-    width: 100%;
-    .card-list-inner {
-      overflow-y: scroll;
-      white-space: nowrap;
-      padding-left: 53px;
-      padding-bottom: 35px;
-      -webkit-overflow-scrolling: touch;
-      text-align: left;
-      width: 100%;
-      margin: 0;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 20px;
+  margin: 48px 0 0;
+  padding: 0;
+  list-style: none;
 
-      &::-webkit-scrollbar {
-        width: 0;
-        height: 3px;
-      }
-      &::-webkit-scrollbar-thumb {
-        height: 3px;
-        background-color: #42c5f5;
-      }
-    }
+  @media screen and (max-width: $screen-width-xs) {
+    grid-template-columns: 1fr;
+    gap: 0;
+    margin-top: 16px;
+    padding: 0 $page-gutter;
   }
 }
 
 .card-item {
-  display: inline-block;
-  margin-right: 20px;
-  text-align: center;
-  width: 184px;
-  height: 174px;
-  vertical-align: middle;
-  @media screen and (max-width: $screen-width-sm) {
-    margin-right: 14px;
-    width: 18%;
-  }
-  @media screen and (max-width: $screen-width-xs) {
-    white-space: normal;
-    margin-right: 9px;
-    margin-left: 10px;
-    box-sizing: content-box;
-    width: 152px;
-    height: auto;
-    vertical-align: top;
+  a {
+    display: block;
+    color: $text;
+    text-align: center;
   }
 
-  a {
-    display: inline-block;
+  a:hover,
+  a:focus {
+    text-decoration: none;
+
+    .card-title {
+      text-decoration: underline;
+    }
   }
 
   .card-title {
-    margin-top: 13px;
-    margin-bottom: 5px;
-    @media screen and (max-width: $screen-width-xs) {
-      font-size: 16px;
-    }
+    margin: 13px 0 5px;
+    font-size: 18px;
   }
 
   .card-body {
-    @media screen and (max-width: $screen-width-xs) {
-      font-size: 16px;
-    }
+    margin: 0;
+    font-size: 15px;
   }
 
-  &:last-child {
-    margin-right: 0;
-  }
-
-  &:hover {
-    .img-index-install {
-      @include img('/img/img_main_install_over', 76px, 76px);
-    }
-    .img-index-customizing {
-      @include img('/img/img_main_customizing_over', 76px, 76px);
-    }
-    .img-index-shortcuts {
-      @include img('/img/img_main_shortcuts_over', 76px, 76px);
-    }
-    .img-index-opensource {
-      @include img('/img/img_main_opensource_over', 76px, 76px);
-    }
-    .img-index-backend {
-      @include img('/img/img_main_backend_over', 76px, 76px);
-    }
-  }
-}
-
-.card-arrow {
-  display: none;
   @media screen and (max-width: $screen-width-xs) {
-    display: block;
-    position: absolute;
-    top: 50%;
-    left: 12px;
-    margin-top: -40px;
-    opacity: 1;
-    @include transition(opacity .3s ease-in-out);
-  }
-  @include img_media('/img/m_main_arrow_left', 18px, 32px, $screen-width-xs);
+    border-bottom: 1px solid $rule;
 
-  &.disappear {
-    opacity: 0;
+    &:last-child {
+      border-bottom: 0;
+    }
+
+    a {
+      display: grid;
+      grid-template-columns: 61px 1fr;
+      column-gap: 16px;
+      padding: 14px 0;
+      text-align: left;
+    }
+
+    .card-icon {
+      grid-row: 1 / 3;
+    }
+
+    .card-title {
+      margin-top: 4px;
+    }
   }
 }
 
-/* Index section 2
+@each $name in install, customizing, shortcuts, opensource, backend {
+  .img-index-#{$name} {
+    @include img('/img/img_main_#{$name}', 76px, 76px);
+    @include img_media('/img/m_main_#{$name}', 61px, 61px, $screen-width-xs);
+  }
+
+  @media screen and (min-width: $screen-width-xs + 1) {
+    a:hover .img-index-#{$name},
+    a:focus .img-index-#{$name} {
+      @include at2x('/img/img_main_#{$name}_over');
+    }
+  }
+}
+
+/* Features, backers, sponsor and contributors
 -------------------------------------------------- */
 .index-section-2 {
-  padding: 68px 0;
+  padding: 60px 0;
   background: rgba(183, 203, 216, 0.16);
-  @media screen and (max-width: $screen-width-sm) {
-    padding-left: 2%;
-    padding-right: 3%;
-  }
-  @media screen and (max-width: $screen-width-xs) {
-    width: 100%;
-    margin: 0;
-    padding: 49px 17px 0;
-    background: rgba(182, 203, 217, 0.15);
-  }
 
-  .col-sm-6 {
-    margin-top: 68px;
-    padding-left: 0;
-
-    &:first-child {
-      margin-top: 80px;
-    }
-  }
-
-  h3 {
-    margin-top: 40px;
-    @media screen and (max-width: $screen-width-xs) {
-      margin-top: 29px;
-      font-size: 16px !important;
-    }
+  h2 {
+    margin: 36px 0 10px;
+    font-size: 20px;
 
     &:first-child {
       margin-top: 0;
     }
   }
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    margin-bottom: 6px;
+  }
+
+  img {
+    max-width: 100%;
+    height: auto;
+  }
 }
 
-.btn-donate {
-  margin-top: 0;
-  margin-bottom: 0;
-  width: 152px;
-  text-decoration: none;
+.index-columns {
+  display: grid;
+  grid-template-columns: 5fr 7fr;
+  gap: 40px;
+  align-items: start;
+
   @media screen and (max-width: $screen-width-xs) {
-    width: 100%;
-    margin-top: 6px;
-    padding: 9px 20px;
+    grid-template-columns: 1fr;
   }
 }
 
-.summary-section {
-  padding-top: 12px;
+.index-contributors {
+  padding: 32px;
+  background: $surface;
+
   @media screen and (max-width: $screen-width-xs) {
-    padding-top: 0;
-    padding-left: 17px;
-    padding-right: 17px;
+    padding: 20px;
   }
-
-  h3 {
-    margin-bottom: 8px;
-  }
-}
-
-.ad-section {
-  @media screen and (max-width: $screen-width-xs) {
-    text-align: center;
-  }
-  padding: 20px 15px;
-
-  .ad {
-    margin: 15px 0;
-
-    img {
-      width: 60%;
-      margin: 5px 0;
-    }
-  }
-}
-
-.twitter-list {
-  padding: 36px 38px !important;
-  background: #ffffff;
-  @media screen and (max-width: $screen-width-sm) {
-    padding: 36px 20px !important;
-  }
-  @media screen and (max-width: $screen-width-xs) {
-    padding: 26px 16px !important;
-  }
-
-  .twitter-title {
-    padding-left: 2px;
-    margin-bottom: 14px;
-    @media screen and (max-width: $screen-width-xs) {
-      padding-left: 1px;
-      margin-bottom: 13px;
-    }
-  }
-}
-
-/* Index page image sprites
--------------------------------------------------- */
-.img-index-title {
-  margin-right: 36px;
-  @include img('/img/img_main_title', 432px, 84px);
-  @media screen and (max-width: $screen-width-xs) {
-    display: none;
-  }
-}
-.img-index-title-mobile {
-  display: none;
-}
-@media screen and (max-width: $screen-width-xs) {
-  .img-index-title-mobile {
-    display: block;
-    color: #fff;
-    opacity: .6;
-    font-size: 18px;
-    font-weight: 300;
-  }
-}
-
-.img-index-download {
-  @include img('/img/img_main_download', 100px, 100px);
-}
-.img-index-download:hover {
-  @include img('/img/img_main_download', 100px, 100px);
-  @include img('/img/img_main_download_over', 100px, 100px);
-}
-
-.img-index-install {
-  @include img('/img/img_main_install_over', 76px, 76px);
-  @include img('/img/img_main_install', 76px, 76px);
-  @include img_media('/img/m_main_install', 61px, 61px, $screen-width-xs);
-}
-
-.img-index-customizing {
-  @include img('/img/img_main_customizing_over', 76px, 76px);
-  @include img('/img/img_main_customizing', 76px, 76px);
-  @include img_media('/img/m_main_customizing', 61px, 61px, $screen-width-xs);
-}
-
-.img-index-shortcuts {
-  @include img('/img/img_main_shortcuts_over', 76px, 76px);
-  @include img('/img/img_main_shortcuts', 76px, 76px);
-  @include img_media('/img/m_main_shortcuts', 61px, 61px, $screen-width-xs);
-}
-
-.img-index-opensource {
-  @include img('/img/img_main_opensource_over', 76px, 76px);
-  @include img('/img/img_main_opensource', 76px, 76px);
-  @include img_media('/img/m_main_opensource', 61px, 61px, $screen-width-xs);
-}
-
-.img-index-backend {
-  @include img('/img/img_main_backend_over', 76px, 76px);
-  @include img('/img/img_main_backend', 76px, 76px);
-  @include img_media('/img/m_main_backend', 61px, 61px, $screen-width-xs);
 }

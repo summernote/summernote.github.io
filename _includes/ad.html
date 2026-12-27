@@ -1,0 +1,20 @@
+{% comment %}
+A fixed ad slot. Its size is set here, so an ad cannot push the page around.
+AdSense supports sizes in the page itself but not in an external stylesheet.
+Usage: {% raw %}{% include ad.html slot="1234567890" %}{% endraw %}
+{% endcomment %}
+{% if jekyll.environment == "production" %}
+<style>
+  .site-ad { margin: 40px auto; text-align: center; }
+  .site-ad .site-ad-label { margin: 0 0 6px; font-size: 13px; color: #56626d; }
+  .site-ad-unit { display: block; width: 320px; height: 100px; margin: 0 auto; }
+  @media (min-width: 800px) { .site-ad-unit { width: 728px; height: 90px; } }
+  /* Google marks a slot it has no ad for, and asks sites to hide it this way. */
+  .site-ad:has(ins[data-ad-status="unfilled"]) { display: none; }
+</style>
+<aside class="site-ad" aria-label="Advertisement">
+  <p class="site-ad-label">Advertisement</p>
+  <ins class="adsbygoogle site-ad-unit" data-ad-client="ca-pub-4799203991210529" data-ad-slot="{{ include.slot }}"></ins>
+  <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+</aside>
+{% endif %}

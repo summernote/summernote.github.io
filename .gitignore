@@ -25,3 +25,13 @@ Gemfile.lock
 
 # macOS
 .DS_Store
+
+# impeccable
+.claude/settings.local.json
+.claude/skills/impeccable/scripts/data/engine*
+.claude/skills/impeccable/scripts/bin/
+.impeccable/config.local.json
+.impeccable/hook.cache.json
+
+# checks
+test-results/

@@ -7,13 +7,163 @@ permalink: /deep-dive/
 menu: true
 ---
 
+This page is the reference for the options, API, callbacks and module system of Summernote {{ site.version }}. If you are new to Summernote, read [Getting started](/getting-started/) first.
+
+## What changed in 0.10.0
+
+These are the changes that you are most likely to notice when you update:
+
+- Leaving the code view and `pasteHTML` remove event handlers, `javascript:` URLs, `srcdoc` and iframes that are not in the whitelist. See [XSS protection](#xss-protection-for-codeview).
+- Dropped HTML is reduced to a list of allowed tags and attributes. A disabled editor no longer accepts drops.
+- Undo has a separate step for the text typed before a command, Enter or a paste.
+- `onCreateLink` gets the URL as it was entered. It has to add `http://` or `mailto:` itself. See [onCreateLink](#oncreatelink).
+- `onApplyCustomStyle` gets the tag name as a new last argument. See [onApplyCustomStyle](#onapplycustomstyle).
+- Links to email addresses and phone numbers are `mailto:a@b.c` and `tel:123`, without `//`.
+- The Bootstrap 5 and Lite versions support jQuery 4.
+- The npm package includes type declarations. TypeScript projects need `@types/jquery` and no longer need `@types/summernote`.
+- The npm package contains only `dist` and `src`. Load plugins and languages from `dist/plugin` and `dist/lang`.
+
+The [release notes of v0.10.0](https://github.com/summernote/summernote/releases/tag/v0.10.0) list all the changes.
+
+## Options
+
+Pass options when you create the editor. They are read only once: to change them later, call `$('#summernote').summernote('destroy')` and create the editor again.
+
+{% highlight javascript %}
+$('#summernote').summernote({
+  height: 300,
+  minHeight: 100,
+  maxHeight: 500,
+  focus: true
+});
+{% endhighlight %}
+
+To change a default for every editor on the page, set it on `$.summernote.options` before you create the editors.
+
+{% highlight javascript %}
+$.summernote.options.height = 300;
+{% endhighlight %}
+
+An object or array that you pass replaces the whole default value. For example, a `toolbar` of your own replaces all the default groups, and a `keyMap` needs both `pc` and `mac`. The only exception is `icons`, which is merged with the defaults.
+
+### Editor {#options-editor}
+
+| Option | Type | Default | Meaning |
+|---|---|---|---|
+| `width` | Number or String | `null` | Width of the editor in pixels. Not used in air mode. |
+| `height` | Number or String | `null` | Height of the editing area in pixels. With `null` it grows with the content. Not used in air mode. |
+| `minHeight` | Number | not set | Minimum height of the editing area in pixels. Not used in air mode. |
+| `maxHeight` | Number | not set | Maximum height of the editing area in pixels. Not used in air mode. |
+| `focus` | Boolean | `false` | Focus the editor after it is created. |
+| `airMode` | Boolean | `false` | Edit without a toolbar. A popover with buttons appears when text is selected. |
+| `overrideContextMenu` | Boolean | `false` | In air mode, a right click opens the popover instead of the menu of the browser. |
+| `lang` | String | `'en-US'` | Language of the editor. Load its file from `dist/lang` first. |
+| [`placeholder`](#custom-placeholder) | String | `null` | HTML to show while the editor is empty. |
+| [`inheritPlaceholder`](#custom-placeholder) | Boolean | `false` | Use the `placeholder` attribute of the original element. |
+| `maxTextLength` | Number | `0` | Maximum number of characters. `0` means no limit. |
+| [`spellCheck`](#disable-spellchecking) | Boolean | `true` | Let the browser check the spelling. |
+| [`disableGrammar`](#disable-grammarly-browser-addon) | Boolean | `false` | Turn off the Grammarly browser extension in the editor. |
+| `disableResizeEditor` | Boolean | not set | Do not resize the editor by dragging the status bar. |
+| [`disableDragAndDrop`](#disable-drag-and-drop) | Boolean | not set | Turn off the drop area of the editor. |
+| `historyLimit` | Number | `200` | Maximum number of undo steps. |
+| `recordEveryKeystroke` | Boolean | `false` | Record an undo step for every key instead of for a stretch of typing. |
+| `textareaAutoSync` | Boolean | `true` | Has no effect in 0.10.0. A `<textarea>` always gets the content of its editor. |
+
+### Toolbar and popovers {#options-toolbar}
+
+| Option | Type | Default | Meaning |
+|---|---|---|---|
+| [`toolbar`](#custom-toolbar-popover) | Array or `false` | [see below](#custom-toolbar-popover) | Groups of buttons in the toolbar. `false` or `[]` hides the toolbar. |
+| `toolbarPosition` | String | `'top'` | Put the toolbar at the `'top'` or at the `'bottom'` of the editor. |
+| `toolbarContainer` | Selector, Element or jQuery | not set | Move the toolbar into this element. |
+| `followingToolbar` | Boolean | `false` | Keep the toolbar in view while the page scrolls. |
+| `otherStaticBar` | Selector, Element or jQuery | `''` | A fixed bar at the top of the page. The following toolbar stays below it. |
+| [`popover`](#custom-toolbar-popover) | Object | [see below](#custom-toolbar-popover) | Groups of buttons in the `image`, `link`, `table` and `air` popovers. |
+| `popatmouse` | Boolean | `true` | Show the image popover at the mouse pointer instead of at the corner of the image. |
+| [`buttons`](#using-button-with-options) | Object | `{}` | Your own buttons, by name. |
+| [`icons`](#custom-icons) | Object | [settings.ts]({{ site.repository }}/blob/v{{ site.version }}/src/js/settings.ts) | Class names or markup of the icons. |
+| `tooltip` | Boolean or String | `'auto'` | Show tooltips on buttons. `'auto'` shows them except on touch devices. |
+| `container` | Selector, Element or jQuery | `null` | Where to add popovers, tooltips and dialogs. `null` means the editor. |
+| `codeviewKeepButton` | Boolean | `false` | Has no effect as an option of the editor. Set it on a [button of your own](#define-button) to keep that button enabled in the code view. |
+
+### Styles, fonts and tables {#options-styles}
+
+| Option | Type | Default | Meaning |
+|---|---|---|---|
+| [`styleTags`](#custom-styles) | Array | `['p', 'blockquote', 'pre', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6']` | Items of the style dropdown. |
+| `styleWithCSS` | Boolean | `false` | Let the browser format text with CSS instead of tags such as `<b>`. |
+| [`fontNames`](#custom-fontnames) | Array | 11 common fonts | Items of the font dropdown. |
+| [`fontNamesIgnoreCheck`](#custom-fontnames) | Array | `[]` | Fonts to list without checking that they are installed. |
+| [`addDefaultFonts`](#custom-fontnames) | Boolean | `true` | Also list the fonts that the content uses. |
+| [`fontSizes`](#custom-font-sizes) | Array | `['8', '9', '10', '11', '12', '14', '18', '24', '36']` | Items of the font size dropdown. |
+| [`fontSizeUnits`](#custom-font-size-units) | Array | `['px', 'pt']` | Items of the font size unit dropdown. |
+| [`lineHeights`](#custom-line-heights) | Array | `['1.0', '1.2', '1.4', '1.5', '1.6', '1.8', '2.0', '3.0']` | Items of the line height dropdown. |
+| `colors` | Array of arrays | 8 rows of 8 colors | Colors of the palette, by row. |
+| `colorsName` | Array of arrays | 8 rows of 8 names | Names of the colors, in the same order. |
+| `colorButton` | Object | `{ foreColor: '#000000', backColor: '#FFFF00' }` | The colors that the color button applies at first. |
+| `tableClassName` | String or Array | `'table table-bordered'` | Class names of a new table. |
+| `insertTableMaxSize` | Object | `{ col: 10, row: 10 }` | Largest table that the table button offers. |
+
+### Links, images and dialogs {#options-links}
+
+| Option | Type | Default | Meaning |
+|---|---|---|---|
+| [`linkTargetBlank`](#link-dialog) | Boolean | `true` | Check "Open in new window" for a new link, and open links made by AutoLink in a new window. |
+| [`disableLinkTarget`](#link-dialog) | Boolean | not set | Remove "Open in new window" from the link dialog. |
+| [`linkAddNoReferrer`](#link-dialog) | Boolean | `false` | Add `rel="noreferrer"` to links that open in a new window. |
+| [`linkAddNoOpener`](#link-dialog) | Boolean | `false` | Add `rel="noopener"` to links that open in a new window. |
+| [`onCreateLink`](#oncreatelink) | Function | not set | Change the URL of a link before it is created. |
+| `showDomainOnlyForAutolink` | Boolean | `false` | Show only the domain when a typed URL becomes a link. |
+| `acceptImageFileTypes` | String | `'image/*'` | The `accept` attribute of the file input in the image dialog. |
+| `maximumImageFileSize` | Number | `null` | Maximum size in bytes of an image that is added as a data URL. |
+| `allowClipboardImagePasting` | Boolean | `true` | Insert image files from the clipboard. |
+| `disableResizeImage` | Boolean | not set | Do not resize images by dragging their corner. |
+| [`dialogsInBody`](#dialogs) | Boolean | `false` | Add the dialogs to `<body>` instead of the editor. |
+| [`dialogsFade`](#dialogs) | Boolean | `false` | Fade the dialogs in and out. |
+
+### Keyboard and typing {#options-keyboard}
+
+| Option | Type | Default | Meaning |
+|---|---|---|---|
+| [`shortcuts`](#disable-shortcuts) | Boolean | `true` | Turn on the keyboard shortcuts of the editor. |
+| `keyMap` | Object | [settings.ts]({{ site.repository }}/blob/v{{ site.version }}/src/js/settings.ts) | The method to call for each shortcut, in `pc` and `mac`. |
+| [`tabDisable`](#disable-tab) | Boolean | `false` | `false`: Tab leaves the editor. `true`: Tab indents. |
+| [`tabSize`](#disable-tab) | Number | `4` | Number of spaces that Tab inserts. Used only with `tabDisable: true`. |
+| [`blockquoteBreakingLevel`](#blockquote-breaking-level) | Number | `2` | How Enter leaves a quote: `0`, `1` or `2`. |
+| [`hint`](#hints-and-replacements) | Object or Array | not set | Suggestions while typing, such as mentions or emoji. |
+| [`hintMode`](#hints-and-replacements) | String | `'word'` | Match a hint with the last `'word'`, or with several `'words'`. |
+| [`hintSelect`](#hints-and-replacements) | String | `'after'` | Where the caret goes: at the end of the inserted hint (`'after'`), or outside of it (`'next'`). |
+| [`hintDirection`](#hints-and-replacements) | String | `'bottom'` | Show the hints at the `'bottom'` or at the `'top'` of the text. |
+| [`replace`](#hints-and-replacements) | Object | not set | Replace words while typing. |
+
+### Code view {#options-codeview}
+
+| Option | Type | Default | Meaning |
+|---|---|---|---|
+| [`codeviewFilter`](#xss-protection-for-codeview) | Boolean | `true` | Remove code that can run scripts. Keep it on. |
+| [`codeviewFilterRegex`](#xss-protection-for-codeview) | RegExp | [see below](#xss-protection-for-codeview) | The tags to remove. |
+| [`codeviewIframeFilter`](#xss-protection-for-codeview) | Boolean | `true` | Remove iframes from hosts that are not in the whitelist. |
+| [`codeviewIframeWhitelistSrc`](#xss-protection-for-codeview) | Array | `[]` | Hosts to allow in iframes, in addition to the default ones. |
+| [`codeviewIframeWhitelistSrcBase`](#xss-protection-for-codeview) | Array | 10 video and social media hosts | The default hosts. Replace it to allow fewer. |
+| `codemirror` | Object | `{ mode: 'text/html', htmlMode: true, lineNumbers: true }` | Options of CodeMirror 5, if the page loads it. |
+| `prettifyHtml` | Boolean | not set | Add line breaks between blocks in the code view, and remove all line breaks when leaving it. |
+
+### Extensions {#options-extensions}
+
+| Option | Type | Default | Meaning |
+|---|---|---|---|
+| [`callbacks`](#callbacks) | Object | `{}` | Functions to call on events of the editor. |
+| [`modules`](#module-with-options) | Object | the built-in modules | The modules of the editor. |
+
+<div id="customization"></div>
+
 ## Initialization options
 
-Customize by Initializing various options and modules.
+This section shows how to use the options that need more than one line.
 
 ### Custom toolbar, popover
 
-Summernote allows you to customise the toolbar.
+Set the buttons of the toolbar with the `toolbar` option.
 
 {% highlight javascript %}
 $('#summernote').summernote({
@@ -29,7 +179,7 @@ $('#summernote').summernote({
 });
 {% endhighlight %}
 
-This is a toolbar with font style only.
+This is that toolbar:
 
 <div class="custom-toolbar"></div>
 <script>
@@ -48,104 +198,108 @@ This is a toolbar with font style only.
   });
 </script>
 
-You can compose a toolbar with pre-shipped buttons.
+You can use these buttons:
 
 - Insert
-  - `picture`: open image dialog
-  - `link`: open link dialog
-  - `video`: open video dialog
+  - `picture`: open the image dialog
+  - `link`: open the link dialog
+  - `video`: open the video dialog
   - `table`: insert a table
   - `hr`: insert a horizontal rule
-- Font Style
-  - `fontname`: set font family
-  - `fontsize`: set font size
-  - `fontsizeunit`: set font size unit
-  - `color`: set foreground and background color
-  - `forecolor`: set foreground color
-  - `backcolor`: set background color
-  - `bold`: toggle font weight
+- Font style
+  - `fontname`: set the font family
+  - `fontsize`: set the font size
+  - `fontsizeunit`: set the unit of the font size
+  - `color`: set the text and background color
+  - `forecolor`: set the text color
+  - `backcolor`: set the background color
+  - `bold`: toggle bold
   - `italic`: toggle italic
   - `underline`: toggle underline
   - `strikethrough`: toggle strikethrough
   - `superscript`: toggle superscript
   - `subscript`: toggle subscript
-  - `clear`: clear font style
+  - `clear`: remove the font style
 - Paragraph style
-  - `style`: format selected block
-  - `ol`: toggle ordered list
-  - `ul`: toggle unordered list
-  - `paragraph`: dropdown for paragraph align
-  - `height`: set line height
+  - `style`: format the selected block
+  - `ol`: toggle an ordered list
+  - `ul`: toggle an unordered list
+  - `paragraph`: dropdown for alignment and indentation
+  - `height`: set the line height
 - Misc
-  - `fullscreen`: toggle fullscreen editing mode
-  - `codeview`: toggle wysiwyg and html editing mode
+  - `fullscreen`: toggle fullscreen
+  - `codeview`: toggle the code view
   - `undo`: undo
   - `redo`: redo
-  - `help`: open help dialog
+  - `help`: open the help dialog
 
-The following settings are default options for toolbar buttons.
+This is the default toolbar:
 
 {% highlight javascript %}
-toolbar: [
-  ['style', ['style']],
-  ['font', ['bold', 'underline', 'clear']],
-  ['fontname', ['fontname']],
-  ['color', ['color']],
-  ['para', ['ul', 'ol', 'paragraph']],
-  ['table', ['table']],
-  ['insert', ['link', 'picture', 'video']],
-  ['view', ['fullscreen', 'codeview', 'help']],
-],
+$('#summernote').summernote({
+  toolbar: [
+    ['style', ['style']],
+    ['font', ['bold', 'underline', 'clear']],
+    ['fontname', ['fontname']],
+    ['color', ['color']],
+    ['para', ['ul', 'ol', 'paragraph']],
+    ['table', ['table']],
+    ['insert', ['link', 'picture', 'video']],
+    ['view', ['fullscreen', 'codeview', 'help']]
+  ]
+});
 {% endhighlight %}
 
-Air-mode has its own popover, not toolbar. You can customize it with <code>popover.air</code> option.
+Popovers appear next to images, links, tables and, in air mode, next to selected text. Set their buttons with the `popover` option. These are the defaults:
 
 {% highlight javascript %}
 $('#summernote').summernote({
   popover: {
+    image: [
+      ['resize', ['resizeFull', 'resizeHalf', 'resizeQuarter', 'resizeNone']],
+      ['float', ['floatLeft', 'floatRight', 'floatNone']],
+      ['remove', ['removeMedia']]
+    ],
+    link: [
+      ['link', ['linkDialogShow', 'unlink']]
+    ],
+    table: [
+      ['add', ['addRowDown', 'addRowUp', 'addColLeft', 'addColRight']],
+      ['delete', ['deleteRow', 'deleteCol', 'deleteTable']]
+    ],
     air: [
       ['color', ['color']],
-      ['font', ['bold', 'underline', 'clear']]
+      ['font', ['bold', 'underline', 'clear']],
+      ['para', ['ul', 'paragraph']],
+      ['table', ['table']],
+      ['insert', ['link', 'picture']],
+      ['view', ['fullscreen', 'codeview']]
     ]
   }
 });
 {% endhighlight %}
 
-You can also setup buttons of the other popovers in the same way. The below settings are default options for popovers.
+The `popover` option replaces all the popovers. If you set only `popover.air`, the image, link and table popovers no longer appear. To change one popover and keep the others, start from the defaults:
 
 {% highlight javascript %}
-popover: {
-  image: [
-    ['image', ['resizeFull', 'resizeHalf', 'resizeQuarter', 'resizeNone']],
-    ['float', ['floatLeft', 'floatRight', 'floatNone']],
-    ['remove', ['removeMedia']]
-  ],
-  link: [
-    ['link', ['linkDialogShow', 'unlink']]
-  ],
-  table: [
-    ['add', ['addRowDown', 'addRowUp', 'addColLeft', 'addColRight']],
-    ['delete', ['deleteRow', 'deleteCol', 'deleteTable']],
-  ],
-  air: [
-    ['color', ['color']],
-    ['font', ['bold', 'underline', 'clear']],
-    ['para', ['ul', 'paragraph']],
-    ['table', ['table']],
-    ['insert', ['link', 'picture']]
-  ]
-}
+$('#summernote').summernote({
+  airMode: true,
+  popover: $.extend({}, $.summernote.options.popover, {
+    air: [
+      ['color', ['color']],
+      ['font', ['bold', 'underline', 'clear']]
+    ]
+  })
+});
 {% endhighlight %}
 
 ### Blockquote breaking level
 
-You can set blockquote breaking level with `blockquoteBreakingLevel` option.
+The `blockquoteBreakingLevel` option sets what Enter does in a quote:
 
-Each configurable breaking level means:
-
-- 0 - No break, the new paragraph remains inside the quote.
-- 1 - Break the first blockquote in the ancestors list.
-- 2 - Break all blockquotes, so that the new paragraph is not quoted. (default)
+- `0`: the new paragraph stays inside the quote.
+- `1`: the new paragraph leaves the innermost quote.
+- `2`: the new paragraph leaves all the quotes. (default)
 
 {% highlight javascript %}
 $('#summernote').summernote({
@@ -155,7 +309,7 @@ $('#summernote').summernote({
 
 ### Custom styles
 
-You can set your own selection of styles with the `styleTags` option.
+Set the items of the style dropdown with the `styleTags` option.
 
 {% highlight javascript %}
 $('#summernote').summernote({
@@ -163,26 +317,21 @@ $('#summernote').summernote({
     'p',
     { title: 'Blockquote', tag: 'blockquote', className: 'blockquote', value: 'blockquote' },
     'pre', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6'
-  ],
+  ]
 });
 {% endhighlight %}
 
-The tags can be specified just by tag name (as with `p` or `pre` or `h1`-`h6` above). It is also
-possible to customize the style in more detail by providing an object looking like:
+An item is a tag name, or an object with these properties:
 
-{% highlight javascript %}
-{
-  tag : 'tag name ',
-  title : 'dropdown item title',
-  style : 'dropdown item style',
-  className : 'applyed element class name and dropdown item className',
-  value : 'Value to apply when clicked'
-}
-{% endhighlight %}
+- `tag`: the tag of the item in the dropdown
+- `title`: the text of the item
+- `style`: inline CSS of the item in the dropdown
+- `className`: class of the item, which the formatted block gets as well
+- `value`: the tag that is applied when the item is clicked
 
 ### Custom fontNames
 
-You can define fontNames items with the `fontNames` option.
+Set the items of the font dropdown with the `fontNames` option.
 
 {% highlight javascript %}
 $('#summernote').summernote({
@@ -190,7 +339,7 @@ $('#summernote').summernote({
 });
 {% endhighlight %}
 
-Summernote tests for fonts in fontNames before adding them to dropdown. This is a problem while using web fonts. It's not easy picking a nice time to check the availability of web fonts. You can define a list of web fonts to be ignored with the `fontNamesIgnoreCheck`.
+Summernote lists only the fonts that it finds on the device. A web font may not be loaded yet when it checks. List such fonts in `fontNamesIgnoreCheck` as well.
 
 {% highlight javascript %}
 $('#summernote').summernote({
@@ -199,7 +348,7 @@ $('#summernote').summernote({
 });
 {% endhighlight %}
 
-Summernote automatically populates the font dropdown with the available fonts that are given on `fontNames` option. This includes the font set on the current dom element. If you only want to display a specific list of fonts on the dropdown, you can set the `addDefaultFonts` option to `false` along with the `fontNames` option. Example settings below will only add Arial and Arial Black fonts to the dropdown.
+Summernote also adds the fonts that the content uses. Set `addDefaultFonts` to `false` to list only your own. This example lists only Arial and Arial Black:
 
 {% highlight javascript %}
 $('#summernote').summernote({
@@ -208,29 +357,47 @@ $('#summernote').summernote({
 });
 {% endhighlight %}
 
-### Custom font size units
+### Custom font sizes
 
-You can set the available font size units with the `fontSizeUnits` option.
+You can set the values in the font size dropdown with the `fontSizes` option. Include the `fontsize` button in your toolbar to display the dropdown, because the default toolbar does not have it.
 
 {% highlight javascript %}
 $('#summernote').summernote({
+  toolbar: [
+    ['fontsize', ['fontsize']]
+  ],
+  fontSizes: ['8', '9', '10', '11', '12', '13', '14', '15', '16', '17', '18', '20', '24', '36', '48']
+});
+{% endhighlight %}
+
+This example shows only the font size control. Add `fontsize` to your existing toolbar configuration to keep your other controls.
+
+### Custom font size units
+
+Set the units of the font size with the `fontSizeUnits` option. The dropdown is the `fontsizeunit` button.
+
+{% highlight javascript %}
+$('#summernote').summernote({
+  toolbar: [
+    ['fontsize', ['fontsize', 'fontsizeunit']]
+  ],
   fontSizeUnits: ['px', 'pt']
 });
 {% endhighlight %}
 
 ### Custom line heights
 
-You can override the default list and specify a custom one.
+Set the items of the line height dropdown with the `lineHeights` option. The values are multiples of the font size, without a unit.
 
 {% highlight javascript %}
 $('#summernote').summernote({
-  lineHeights: ['0.2', '0.3', '0.4', '0.5', '0.6', '0.8', '1.0', '1.2', '1.4', '1.5', '2.0', '3.0']
+  lineHeights: ['0.8', '1.0', '1.2', '1.4', '1.5', '2.0', '3.0']
 });
 {% endhighlight %}
 
 ### Custom placeholder
 
-You can define a placeholder with the `placeholder` option.
+Set the text of an empty editor with the `placeholder` option. It is inserted as HTML, so do not put text from users in it without escaping it.
 
 {% highlight javascript %}
 $('#summernote').summernote({
@@ -238,15 +405,14 @@ $('#summernote').summernote({
 });
 {% endhighlight %}
 
-Summernote can also be set to inherit the placeholder from the `placeholder` attribute on the dom element.
+Summernote can also use the `placeholder` attribute of the original element.
 
 {% highlight html %}
-
 <div class="summernote" placeholder="first placeholder"></div>
 <div class="summernote" placeholder="second placeholder"></div>
 {% endhighlight %}
 
-And then set the `inheritPlaceholder` option as `true` during initialization.
+Set `inheritPlaceholder` to `true` for that.
 
 {% highlight javascript %}
 $('.summernote').summernote({
@@ -254,26 +420,82 @@ $('.summernote').summernote({
 });
 {% endhighlight %}
 
+### Hints and replacements
+
+The `hint` option offers suggestions while the user types. `match` is a regular expression, and `search` gets its first group. This example completes words that start with `a` or `b`:
+
+{% highlight javascript %}
+$('#summernote').summernote({
+  hint: {
+    words: ['apple', 'orange', 'banana'],
+    match: /\b(\w+)$/,
+    search: function(keyword, callback) {
+      callback($.grep(this.words, function(word) {
+        return word.indexOf(keyword) === 0;
+      }));
+    }
+  }
+});
+{% endhighlight %}
+
+A hint can also have `template`, which returns the HTML of an item in the list, and `content`, which returns the text or node to insert. See the [examples](/examples/) of mentions and emoji.
+
+The `replace` option replaces the last word when the user types a space, Enter, `/`, `.`, `,` or `;`. Call the callback with a string or a node to replace the word, or with nothing to keep it.
+
+{% highlight javascript %}
+$('#summernote').summernote({
+  replace: {
+    match: function(keyword, callback) {
+      callback({ teh: 'the', adn: 'and' }[keyword]);
+    }
+  }
+});
+{% endhighlight %}
+
+### Link dialog
+
+The link dialog has a checkbox "Open in new window". It is checked for a new link. These options change that:
+
+{% highlight javascript %}
+$('#summernote').summernote({
+  linkTargetBlank: false,  // do not check it for a new link
+  linkAddNoOpener: true,   // rel="noopener" if the link opens in a new window
+  linkAddNoReferrer: true  // rel="noreferrer" if the link opens in a new window
+});
+{% endhighlight %}
+
+Set `disableLinkTarget` to `true` to remove the checkbox.
+
+The dialog completes the URL when you leave the field. An email address gets `mailto:`, a phone number gets `tel:`, and a URL without a scheme gets `http://`. URLs that start with `#` or `/` are kept. Use [onCreateLink](#oncreatelink) to change this, for example to add `https://`.
+
+#### Use default protocol
+
+Versions 0.8.14 to 0.8.20 had a second checkbox, "Use default protocol". When it was checked, a URL without a scheme got the default protocol, `http://`. When it was not checked, the URL was kept as it was entered.
+
+Version 0.9.0 removed the checkbox, and with it the options `useProtocol` and `defaultProtocol`. The URL is now always completed as described above.
+
 ### Dialogs
 
-Dialogs can be placed in `body`, not within Summernote. If you're using Summernote within a modal dialog, please set this option as `true`.
+If the editor is inside a modal dialog of your page, add the dialogs of Summernote to `<body>` with the `dialogsInBody` option.
+
 {% highlight javascript %}
 $('#summernote').summernote({
   dialogsInBody: true
 });
 {% endhighlight %}
 
-By default, dialogs are shown and hidden without a fading effect. But you can turn it on by `dialogsFade`.
+Dialogs open and close without an effect. Set `dialogsFade` to `true` to fade them.
 
 {% highlight javascript %}
 $('#summernote').summernote({
-  dialogsFade: true // Add fade effect on dialogs
+  dialogsFade: true
 });
 {% endhighlight %}
 
 ### Disable drag and drop
 
-You can disable drag and drop with the `disableDragAndDrop` option.
+Turn off the drop area of the editor with the `disableDragAndDrop` option.
+
 {% highlight javascript %}
 $('#summernote').summernote({
   disableDragAndDrop: true
@@ -282,80 +504,141 @@ $('#summernote').summernote({
 
 ### Disable shortcuts
 
-You can disable custom shortcuts with the `shortcuts` option.
+Turn off the keyboard shortcuts of the editor with the `shortcuts` option.
+
 {% highlight javascript %}
 $('#summernote').summernote({
   shortcuts: false
 });
 {% endhighlight %}
 
-### Disable TAB
+### Tab key {#disable-tab}
 
-You can disable TAB/Shift+Tab intereaction with the `tabDisable` option.
-This will allow tabbing through fields in Forms.
+The `tabDisable` option works the other way round from what its name says:
+
+- `tabDisable: false` (default): Tab and Shift+Tab leave the editor, as in other form fields.
+- `tabDisable: true`: Tab stays in the editor and inserts spaces. In a table, Tab and Shift+Tab go to the next and previous cell.
+
+`tabSize` is the number of spaces. It has an effect only with `tabDisable: true`. With `tabSize: 0`, Tab leaves the editor except in a table.
+
 {% highlight javascript %}
 $('#summernote').summernote({
-  tabDisable: false
+  tabDisable: true,
+  tabSize: 2
 });
 {% endhighlight %}
 
-### XSS protection for CodeView
+Users who work with the keyboard only cannot leave the editor with Tab when it indents. Keep the default unless you need the indentation.
 
-Summernote provides a XSS protection for CodeView. It consists of filtering tags and whitelist for `iframe`.
+### Disable Spellchecking
 
-Whitelist filter is turned on by default, but filtering tags is not. You can turn them on and off by options like below.
+Set `spellCheck` to `false` to turn off the spell checker of the browser in the editing area.
+
 {% highlight javascript %}
 $('#summernote').summernote({
-  codeviewFilter: false,
-  codeviewIframeFilter: true
+  spellCheck: false
 });
 {% endhighlight %}
 
-And, you can also add your own whitelist domains and use custom tag filters. Please check the [default filter](https://github.com/summernote/summernote/blob/a9512de7f2e20db866ba02708fb7209147f5dedf/src/js/base/settings.js#L209) before customizing.
+### Disable Grammarly Browser Addon
+
+Set `disableGrammar` to `true` to turn off the Grammarly browser extension in the editing area.
+
 {% highlight javascript %}
 $('#summernote').summernote({
-  codeviewFilterRegex: 'custom-regex',
-  codeviewIframeWhitelistSrc: ['my-own-domainname']
+  disableGrammar: true
 });
 {% endhighlight %}
 
-But you have to remember that this protection only affects on front-end side – to prevent attacks thoroughly, you have to check it on back-end side again.
+### XSS protection {#xss-protection-for-codeview}
+
+Summernote removes code that can run scripts from some of the HTML that users enter. This protects the user who edits. It does not protect your site, because a request to your server does not have to come from the editor. **Always sanitize the HTML on the server as well.**
+
+#### What is filtered
+
+The filter is on by default. `codeviewFilter` and `codeviewIframeFilter` are both `true`.
+
+- **Leaving the code view and `pasteHTML`**: Summernote removes tags such as `<script>`, `<style>`, `<object>` and `<embed>`, event handlers such as `onerror`, `javascript:` URLs, `srcdoc`, and iframes from hosts that are not in the whitelist. The text inside a removed tag may stay.
+- **Dropped HTML**: Summernote first keeps only a list of allowed tags and attributes. Iframes, audio, video, SVG, form controls, `id` and `data-*` are removed. The filter of the code view applies as well.
+
+#### What is not filtered
+
+- The content that the editor starts with, and `$('#summernote').summernote('code', html)`. Sanitize HTML before you pass it to the editor.
+- What `$('#summernote').summernote('code')` returns while the code view is open. It is the raw text of the code view.
+- Nodes that you insert with `insertNode`, and the URLs of links that are made with the link dialog or `createLink`.
+- An ordinary paste. The browser inserts it, not Summernote.
+
+#### Allow more iframes
+
+The default whitelist has the hosts of some video and social media sites, such as `www.youtube.com` and `player.vimeo.com`. Add your own with `codeviewIframeWhitelistSrc`. Give the exact host, without `https://`:
+
+{% highlight javascript %}
+$('#summernote').summernote({
+  codeviewIframeWhitelistSrc: ['maps.example.com']
+});
+{% endhighlight %}
+
+This keeps `<iframe src="https://maps.example.com/embed">`. Scripts and iframes from other hosts are still removed.
+
+#### Remove more tags
+
+`codeviewFilterRegex` matches the tags to remove. Your value **replaces** the default, so it must still match everything that the default does. This is the [default]({{ site.repository }}/blob/v{{ site.version }}/src/js/settings.ts) with `form` and `input` added:
+
+{% highlight javascript %}
+$('#summernote').summernote({
+  codeviewFilterRegex: /<\/*(?:applet|b(?:ase|gsound|link)|embed|form|frame(?:set)?|ilayer|input|l(?:ayer|ink)|meta|object|s(?:cript|tyle)|t(?:itle|extarea)|xml)[^>]*?>/gi
+});
+{% endhighlight %}
+
+If your regular expression does not remove `<script>`, Summernote takes it that you want to allow scripts. It then also keeps event handlers and `javascript:` URLs.
+
+#### Do not turn the filter off
+
+With `codeviewFilter: false`, nothing is removed from the code view or `pasteHTML`. Scripts, event handlers and all iframes then run in the page of the user who edits. `codeviewIframeFilter: false` allows iframes from every host, and their pages can run scripts of their own. Do not use either of them with content that you do not fully trust.
+
+<div id="api"></div>
 
 ## Basic API
 
-You can initialize Summernote with `summernote`.
+Create an editor with the `summernote` method.
 
 {% highlight javascript %}
 $('#summernote').summernote();
 {% endhighlight %}
 
-Then You can use the editor API through the `summernote` method. This is an example code for inserting 'hello world' text.
+Then call the API with the same method. This example inserts the text 'hello world'.
 
 {% highlight javascript %}
-$('#summernote').summernote('editor.insertText', 'hello world'));
+$('#summernote').summernote('editor.insertText', 'hello world');
 {% endhighlight %}
 
-It calls the editor module's insertText method with 'hello world'. The first argument is a string type which represents the module and its method. The rest are method's arguments.
-
-If you call the API without module name, `editor.methodName` will be called.
+The first argument is the name of a module and its method. The other arguments go to the method. If you leave out the module, the method belongs to `editor`:
 
 {% highlight javascript %}
 $('#summernote').summernote('insertText', 'hello world');
 {% endhighlight %}
 
-A module named `editor` supports several methods for editor's basic behavior
+A call returns what the method returns. If the selector matches several editors, only the first one is used.
 
 ### codeview
 
-You can toggle editable/codable view by API.
+Open or close the code view.
 
 {% highlight javascript %}
 $('#summernote').summernote('codeview.toggle');
 {% endhighlight %}
 
+### commit
+
+Remove all the undo steps and keep the content. The user can then not go back to an earlier state.
+
+{% highlight javascript %}
+$('#summernote').summernote('commit');
+{% endhighlight %}
+
 ### createRange
 
-Creates a range object for current user selection.
+Focus the editor and return a range object of the current selection.
 
 {% highlight javascript %}
 var range = $('#summernote').summernote('createRange');
@@ -363,39 +646,21 @@ var range = $('#summernote').summernote('createRange');
 
 ### disable, enable
 
-You can disable editor by API.
+Disable the editor.
 
 {% highlight javascript %}
 $('#summernote').summernote('disable');
 {% endhighlight %}
 
-If you want to enable editor again, call API with `enable`.
+Enable it again.
 
 {% highlight javascript %}
 $('#summernote').summernote('enable');
 {% endhighlight %}
 
-### Disable Spellchecking
-
-You can disable Spellchecking in the Editing area with the `spellCheck` option.
-{% highlight javascript %}
-$('#summernote').summernote({
-  spellCheck: true
-});
-{% endhighlight %}
-
-### Disable Grammarly Browser Addon
-
-You can disable the Grammarly Browser Addon (currently researching other Grammar Addons for their disabling options) by using the `disableGrammar` option.
-{% highlight javascript %}
-$('#summernote').summernote({
-  disableGrammar: false
-});
-{% endhighlight %}
-
 ### focus
 
-Sets focus in current summernote
+Focus the editor.
 
 {% highlight javascript %}
 $('#summernote').summernote('focus');
@@ -403,23 +668,31 @@ $('#summernote').summernote('focus');
 
 ### fullscreen
 
-You can toggle Fullscreen view by API.
+Toggle fullscreen.
 
 {% highlight javascript %}
 $('#summernote').summernote('fullscreen.toggle');
 {% endhighlight %}
 
+### getSelectedText
+
+Return the selected text. If the selection starts in a link, return the whole text of the link.
+
+{% highlight javascript %}
+var text = $('#summernote').summernote('getSelectedText');
+{% endhighlight %}
+
 ### isFullscreen
 
-You can programmatically determine if the Summernote is in Fullscreen mode by using `isFullscreen`, which will return `true` or `false`.
+Return `true` if the editor is in fullscreen, or else `false`.
+
 {% highlight javascript %}
 $('#summernote').summernote('fullscreen.isFullscreen');
 {% endhighlight %}
 
 ### interface
 
-You can find programmatically which Summernote you are using.
-This will return one of three values: `bs3`, `bs4` or `lite`.
+The version of Summernote that the page loaded: `bs3`, `bs4`, `bs5` or `lite`. This is a property, not a method of an editor.
 
 {% highlight javascript %}
 $.summernote.interface;
@@ -427,9 +700,9 @@ $.summernote.interface;
 
 ### isEmpty
 
-Returns whether editor content is empty or not.
+Return whether the editor is empty.
 
-The editing area needs `<p><br></p>` for focus, even if the editor content is empty. So Summernote supports this method for helping to check if editor content is empty.
+An empty editor still contains `<p><br></p>`, which it needs for the caret. Use this method instead of comparing the content with an empty string.
 
 {% highlight javascript %}
 if ($('#summernote').summernote('isEmpty')) {
@@ -439,31 +712,36 @@ if ($('#summernote').summernote('isEmpty')) {
 
 ### reset
 
-Clear the editor content and remove all stored history.
+Return to the original content and remove all the undo steps.
 
 {% highlight javascript %}
 $('#summernote').summernote('reset');
 {% endhighlight %}
 
-### saveRange, restoreRange
-
-`saveRange` saves current user selection internally.
+The result depends on the original element. A `<div>` gets back the HTML that it had when the editor was created. A `<textarea>` becomes empty. To empty the editor in both cases, use `empty`, and `commit` if you also want to remove the undo steps:
 
 {% highlight javascript %}
-$('#summernote').summernote('saveRange');
+$('#summernote').summernote('empty');
+$('#summernote').summernote('commit');
 {% endhighlight %}
 
-`restoreRange` restores currently saved range
+### saveRange, restoreRange
+
+The editor keeps its last selection by itself. `restoreRange` selects it again and focuses the editor, for example after the user worked in a dialog.
 
 {% highlight javascript %}
-$('#summernote').summernote('saveRange');
-// move cursor and select another
 $('#summernote').summernote('restoreRange');
+{% endhighlight %}
+
+`saveRange` changes something only if you pass `true`: it then collapses the selection to its end.
+
+{% highlight javascript %}
+$('#summernote').summernote('saveRange', true);
 {% endhighlight %}
 
 ### undo, redo
 
-Undoes and Redoes the last command
+Undo or redo the last command.
 
 {% highlight javascript %}
 $('#summernote').summernote('undo');
@@ -474,7 +752,7 @@ $('#summernote').summernote('redo');
 
 ### backColor, foreColor
 
-Set the Background or Foreground color.
+Set the background or text color.
 
 {% highlight javascript %}
 // @param {String} color
@@ -486,7 +764,7 @@ $('#summernote').summernote('foreColor', 'blue');
 
 ### bold, italic, underline, strikethrough
 
-Set font style.
+Toggle a font style.
 
 {% highlight javascript %}
 $('#summernote').summernote('bold');
@@ -495,9 +773,23 @@ $('#summernote').summernote('underline');
 $('#summernote').summernote('strikethrough');
 {% endhighlight %}
 
+### color
+
+Set the text and background color in one step. You can leave out one of them.
+
+{% highlight javascript %}
+// @param {Object} colorInfo
+// @param {String} colorInfo.foreColor - text color
+// @param {String} colorInfo.backColor - background color
+$('#summernote').summernote('color', {
+  foreColor: '#0000FF',
+  backColor: '#FFFF00'
+});
+{% endhighlight %}
+
 ### fontName
 
-Set font family.
+Set the font family.
 
 {% highlight javascript %}
 // @param {String} fontName
@@ -506,25 +798,25 @@ $('#summernote').summernote('fontName', 'Arial');
 
 ### fontSize
 
-Set font size.
+Set the font size.
 
 {% highlight javascript %}
-// @param {Number} font size - unit is determined by selected font size unit.
+// @param {Number} size - in the unit of the current font size
 $('#summernote').summernote('fontSize', 20);
 {% endhighlight %}
 
 ### fontSizeUnit
 
-Set font size unit.
+Set the unit of the font size.
 
 {% highlight javascript %}
-// @param {String} font size unit - defaults to px.
+// @param {String} unit
 $('#summernote').summernote('fontSizeUnit', 'pt');
 {% endhighlight %}
 
 ### removeFormat
 
-Clean a style.
+Remove the font style.
 
 {% highlight javascript %}
 $('#summernote').summernote('removeFormat');
@@ -532,7 +824,7 @@ $('#summernote').summernote('removeFormat');
 
 ### superscript, subscript
 
-Set superscript or subscript.
+Toggle superscript or subscript.
 
 {% highlight javascript %}
 $('#summernote').summernote('superscript');
@@ -541,9 +833,20 @@ $('#summernote').summernote('subscript');
 
 ## Paragraph API
 
+### formatBlock
+
+Change the current paragraph to another block.
+
+{% highlight javascript %}
+// @param {String} tagName
+// @param {jQuery} $target - optional, an element with this tag. The block gets its class.
+$('#summernote').summernote('formatBlock', 'blockquote');
+$('#summernote').summernote('formatBlock', 'h2', $('<h2 class="title"></h2>'));
+{% endhighlight %}
+
 ### formatH1-H6
 
-Change current paragraph as a `<h1> ~ <h6>`.
+Change the current paragraph to a heading, `<h1>` to `<h6>`.
 
 {% highlight javascript %}
 $('#summernote').summernote('formatH2');
@@ -552,7 +855,7 @@ $('#summernote').summernote('formatH6');
 
 ### formatPara
 
-Change current paragraph as a `<p>`.
+Change the current paragraph to a `<p>`.
 
 {% highlight javascript %}
 $('#summernote').summernote('formatPara');
@@ -560,16 +863,16 @@ $('#summernote').summernote('formatPara');
 
 ### indent and outdent
 
-Indent or Outdent on current paragraph.
+Indent or outdent the current paragraph.
 
 {% highlight javascript %}
 $('#summernote').summernote('indent');
 $('#summernote').summernote('outdent');
 {% endhighlight %}
 
-### insertOrderedList
+### insertOrderedList, insertUnorderedList {#insertorderedlist}
 
-Toggle ordered list or unordered list
+Toggle an ordered or unordered list.
 
 {% highlight javascript %}
 $('#summernote').summernote('insertOrderedList');
@@ -581,7 +884,7 @@ $('#summernote').summernote('insertUnorderedList');
 
 ### insertParagraph
 
-Insert a paragraph
+Insert a paragraph, as Enter does.
 
 {% highlight javascript %}
 $('#summernote').summernote('insertParagraph');
@@ -589,7 +892,7 @@ $('#summernote').summernote('insertParagraph');
 
 ### justify left, right and more
 
-Set the alignment of a Paragraph.
+Set the alignment of the current paragraph.
 
 {% highlight javascript %}
 $('#summernote').summernote('justifyLeft');
@@ -600,30 +903,39 @@ $('#summernote').summernote('justifyFull');
 
 ### lineHeight
 
-Set line height.
+Set the line height of the current paragraph.
 
 {% highlight javascript %}
-// @param {Number} line height - unit is px
-$('#summernote').summernote('lineHeight', 20);
+// @param {Number|String} lineHeight - a multiple of the font size, without a unit
+$('#summernote').summernote('lineHeight', 1.5);
 {% endhighlight %}
 
 ## Insertion API
 
 ### createLink, unlink
 
-Create link and unlink.
+Create or remove a link.
 
 {% highlight javascript %}
-// @param {String} text - link text
-// @param {String} url - link url
-// @param {Boolean} isNewWindow - whether link's target is new window or not
+// @param {Object} linkInfo
+// @param {String} linkInfo.text - text of the link
+// @param {String} linkInfo.url - URL of the link
+// @param {Boolean} linkInfo.isNewWindow - whether the link opens in a new window
 $('#summernote').summernote('createLink', {
   text: "This is the Summernote's Official Site",
-  url: 'http://summernote.org',
+  url: 'https://summernote.org',
   isNewWindow: true
 });
 
 $('#summernote').summernote('unlink');
+{% endhighlight %}
+
+### insertHorizontalRule
+
+Insert a horizontal rule.
+
+{% highlight javascript %}
+$('#summernote').summernote('insertHorizontalRule');
 {% endhighlight %}
 
 ### insertImage
@@ -633,25 +945,35 @@ Insert an image.
 {% highlight javascript %}
 // @param {String} url
 // @param {String|Function} filename - optional
-$('#summernote').summernote('insertImage', url, filename);
+$('#summernote').summernote('insertImage', 'https://summernote.org/img/icons/icon_ios_180x180.png', 'icon.png');
 {% endhighlight %}
 
-You can modify image with passing callback as second argument.
+Pass a function instead of the file name to change the image before it is inserted.
+
 {% highlight javascript %}
-$('#summernote').summernote('insertImage', url, function ($image) {
+$('#summernote').summernote('insertImage', 'https://summernote.org/img/icons/icon_ios_180x180.png', function($image) {
   $image.css('width', $image.width() / 3);
-  $image.attr('data-filename', 'retriever');
+  $image.attr('alt', 'Summernote');
 });
 {% endhighlight %}
 
 ### insertNode
 
-Insert an element or textnode.
+Insert an element or a text node.
 
 {% highlight javascript %}
 var node = document.createElement('div');
 // @param {Node} node
 $('#summernote').summernote('insertNode', node);
+{% endhighlight %}
+
+### insertTable
+
+Insert a table.
+
+{% highlight javascript %}
+// @param {String} dimension - columns x rows
+$('#summernote').summernote('insertTable', '3x2'); // 3 columns, 2 rows
 {% endhighlight %}
 
 ### insertText
@@ -665,7 +987,7 @@ $('#summernote').summernote('insertText', 'Hello, world');
 
 ### pasteHTML
 
-Paste HTML string.
+Insert HTML. Code that can run scripts is removed, see [XSS protection](#xss-protection-for-codeview).
 
 {% highlight javascript %}
 // @param {String} HTML string
@@ -677,227 +999,304 @@ $('#summernote').summernote('pasteHTML', HTMLstring);
 
 ### saveRange
 
-refer to [#saveRange](#saverange-restorerange)
+See [saveRange, restoreRange](#saverange-restorerange).
 
 ### restoreRange
 
-refer to [#restorerange](#saverange-restorerange)
+See [saveRange, restoreRange](#saverange-restorerange).
 
 ### getLastRange
 
-summernote is saving a range object(WrappedRange) on current cursor.
+Summernote keeps the last selection of the editor in a range object, a `WrappedRange`.
 
 {% highlight javascript %}
-const rng = $('#summernote').summernote('editor.getLastRange');
+var rng = $('#summernote').summernote('editor.getLastRange');
 {% endhighlight %}
 
-> #### when summernote save a range with dom event
->
-> - keydown
-> - keyup
-> - focus
-> - mouseup
-> - paste
+It is updated on these events:
+{: #when-summernote-save-a-range-with-dom-event}
 
-> #### when summernote save a range with api
->
-> - `editor.insertImage` -> Image
-> - `editor.insertNode` -> Node
-> - `editor.insertText` -> TextNode
-> - `editor.pasteHTML` -> last Node of contents
-> - `editor.insertHorizontalRule` -> next sibling node of hr node
-> - `editor.createLink` -> link node
+- keydown
+- keyup
+- focus
+- mouseup
+- paste
+
+These methods set it to what they inserted:
+{: #when-summernote-save-a-range-with-api}
+
+- `editor.insertImage`: after the image
+- `editor.insertNode`: after the node
+- `editor.insertText`: after the text
+- `editor.pasteHTML`: after the last inserted node
+- `editor.insertHorizontalRule`: the start of the node after the rule
+- `editor.createLink`: the link
 
 ### setLastRange
 
-You can define custom range in node of summernote editable element.
+Set the last range yourself. This example puts the caret at the end of the first paragraph.
 
 {% highlight javascript %}
-const range = $.summernote.range;  // range utility
-// set my custom range
-$('#summernote').summernote('editor.setLastRange', range.createFromNodeAfter(node).select());
+var paragraph = $('.note-editable p')[0];
+var rng = $.summernote.range.createFromNodeAfter(paragraph).select();
+$('#summernote').summernote('editor.setLastRange', rng);
 {% endhighlight %}
 
 ### `range` utility
 
+`$.summernote.range` creates range objects. The examples below use these variables:
+
 {% highlight javascript %}
-const range = $.summernote.range; // range utility
+var range = $.summernote.range;
+var paragraph = $('.note-editable p')[0];
+var text = paragraph.firstChild; // a text node
 {% endhighlight %}
 
 #### create WrappedRange Object
 
-range utility make a WrappedRange Class's instance
+These functions return a `WrappedRange`.
 
 ##### create
 
-create WrappedRange Object From arguments or Browser Selection
+Create a range from a start and an end.
 
 {% highlight javascript %}
-const rng = range.create(startContainer, startOffset, endContainer, endOffset)
+// range.create(startContainer, startOffset, endContainer, endOffset)
+var rng = range.create(text, 0, text, 3);
+{% endhighlight %}
 
-// or
+Without arguments it is the same as `range.createFromSelection()`.
 
-const rng = range.create() // is equals range.createFromSelection()
-
+{% highlight javascript %}
+var rng = range.create();
 {% endhighlight %}
 
 ##### createFromNode
 
-create WrappedRange object from node
+Create a range that contains a node.
 
 {% highlight javascript %}
-const rng = range.createFromNode(node)
+var rng = range.createFromNode(paragraph);
 {% endhighlight %}
 
 ##### createFromNodeBefore
 
-create WrappedRange from node before position
+Create a collapsed range at the start of a node.
 
 {% highlight javascript %}
-const rng = range.createFromNodeBefore(node)
+var rng = range.createFromNodeBefore(paragraph);
 {% endhighlight %}
 
 ##### createFromNodeAfter
 
-create WrappedRange from node after position
+Create a collapsed range at the end of a node.
 
 {% highlight javascript %}
-const rng = range.createFromNodeAfter(node)
+var rng = range.createFromNodeAfter(paragraph);
 {% endhighlight %}
 
 ##### createFromSelection
 
-create WrappedRange object from selection
+Create a range from the selection of the page. Returns `null` if there is none.
 
 {% highlight javascript %}
-const rng = range.createFromSelection(node)
+var rng = range.createFromSelection();
 {% endhighlight %}
 
 #### WrappedRange Object
 
+The examples below use this range:
+
+{% highlight javascript %}
+var rng = $.summernote.range.create(text, 0, text, 3);
+{% endhighlight %}
+
 ##### select()
 
-select update visible range
+Select the range in the page.
 
-```
-rng.select()
-```
+{% highlight javascript %}
+rng.select();
+{% endhighlight %}
 
 ##### collapse(isCollapseToStart)
 
-```
-const newRng = rng.collapse(true);   // to start rng
+Return a range that is collapsed to the start or to the end.
 
-or
-
-const newRng = rng.collapse();  // to end rng
-```
+{% highlight javascript %}
+var start = rng.collapse(true);
+var end = rng.collapse();
+{% endhighlight %}
 
 ##### splitText()
 
-splitText on range
+Split the text nodes at the edges of the range, and return the range of the text between them.
 
-```
-const textRng = rng.splitText()
-```
+{% highlight javascript %}
+var textRng = rng.splitText();
+{% endhighlight %}
 
 ##### deleteContents()
 
-delete contents on range
+Delete the contents of the range.
 
-```
-const newRng = rng.deleteContents()
-```
+{% highlight javascript %}
+var newRng = rng.deleteContents();
+{% endhighlight %}
 
 ##### isCollapsed()
 
-returns whether range was collapsed or not
+Return whether the range is collapsed.
 
-```
-const isCollapsed = rng.isCollapsed()
-```
+{% highlight javascript %}
+var isCollapsed = rng.isCollapsed();
+{% endhighlight %}
 
 ##### wrapBodyInlineWithPara()
 
-wrap inline nodes which children of body with paragraph
+Wrap inline nodes in a paragraph if they are directly in the editing area.
 
-```
-const newRng = rng.wrapBodyInlineWithPara()
-```
+{% highlight javascript %}
+var newRng = rng.wrapBodyInlineWithPara();
+{% endhighlight %}
 
 ##### insertNode(node)
 
-insert node at current cursor
+Insert a node at the range.
 
-```
-const node = rng.insertNode(document.createElement('div'))
-```
+{% highlight javascript %}
+var node = rng.insertNode(document.createElement('div'));
+{% endhighlight %}
 
 ##### pasteHTML(markup)
 
-insert html at current cursor
+Insert HTML at the range. Unlike the method of the editor, this one does **not** remove scripts.
 
-```
-const nodes = rng.pasteHTML(`<div>summernote</div>`)
-```
+{% highlight javascript %}
+var nodes = rng.pasteHTML('<div>summernote</div>');
+{% endhighlight %}
 
 ##### toString()
 
-returns text in range
+Return the text of the range.
+
+{% highlight javascript %}
+var content = rng.toString();
+{% endhighlight %}
 
 ##### getWordRange(findAfter)
 
-returns range for word before(or after) cursor
+Return the range of the word before the end of the range. With `true`, it includes the rest of the word after it.
 
-```
-const newRng = rng.getWordRange();   // before cursor
-
-// or
-
-const newRng = rng.getWordRange(true);   // after cursor
-```
+{% highlight javascript %}
+var before = rng.getWordRange();
+var whole = rng.getWordRange(true);
+{% endhighlight %}
 
 ##### getWordsMatchRange(regex)
 
-returns range for words before cursor that match with a Regex
+Return the range of the words before the end of the range that match a regular expression, or `null`. The match has to reach up to the end of the range.
 
-```
-// range : 'hi @Peter Pan'
-const rng = range.create() // or $('.summernote').summernote('getLastRange');
+{% highlight javascript %}
+// The caret is at the end of 'hi @Peter Pan'
+var rng = $('#summernote').summernote('getLastRange');
+var match = rng.getWordsMatchRange(/@[a-z ]+/i);
 
-const newRng = rng.getWordsMatchRange(/@[a-z ]+/i)
-
-console.log(newRng.toString())  // '@Peter Pan'
-```
+console.log(match && match.toString()); // '@Peter Pan'
+{% endhighlight %}
 
 ##### getClientRects()
 
-returns a list of DOMRect objects representing the area of the screen occupied by the range.
+Return a list of `DOMRect` objects, the areas of the screen that the range covers. See [Range.getClientRects()](https://developer.mozilla.org/en-US/docs/Web/API/Range/getClientRects) on MDN.
+{: #rangegetclientrects}
 
-> ###### Range.getClientRects()
->
-> https://developer.mozilla.org/en-US/docs/Web/API/Range/getClientRects
+{% highlight javascript %}
+var rects = rng.getClientRects();
+{% endhighlight %}
 
 ## Callbacks
 
-Summernote support initialize callbacks and jquery's custom event style callbacks.
+You can react to events of the editor in two ways: with a function in the `callbacks` option, or with a jQuery event on the original element.
 
-> ##### Position of callbacks in options is changed after v0.7.0
->
-> After v0.7.0, every callbacks should be wrapped by `callbacks` object.
+{% highlight javascript %}
+// callback
+$('#summernote').summernote({
+  callbacks: {
+    onChange: function(contents, $editable) {
+      console.log('onChange:', contents, $editable);
+    }
+  }
+});
 
-> ##### Callback only works with camel case string after v0.6.5
->
-> Lowercase string has been used for basic event name(ex: `oninit`, `onenter`, `onfocus`, `onblur`, `onkeyup`, `onkeydown`, `onpaste`). In contrast, callbacks name for advanced feature has been used with camel case string. This is inconsistent and confusing to use. So we rename all lowercase callback to camel case string.
+// jQuery event. The first argument is the event of jQuery.
+$('#summernote').on('summernote.change', function(we, contents, $editable) {
+  console.log('summernote.change:', contents, $editable);
+});
+{% endhighlight %}
 
-#### onBeforeCommand
+In a callback, `this` is the original element. Use `$(this).summernote(...)` to call the API of the editor.
 
-`onBeforeCommand` callback is called before command is executed. 
+Put every callback in the `callbacks` object. Before v0.7.0 they were options of their own.
+{: #position-of-callbacks-in-options-is-changed-after-v070}
+
+Write the names in camel case, such as `onInit`. Before v0.6.5 some of them were in lower case.
+{: #callback-only-works-with-camel-case-string-after-v065}
+
+### Event names overlap
+
+jQuery reads the parts of an event name after `summernote` as namespaces. A handler of `summernote.change.codeview` therefore also runs for `summernote.change`, and `summernote.blur.codeview` also for `summernote.blur`. Use the callbacks for these events, or check the namespace:
+
+{% highlight javascript %}
+$('#summernote').on('summernote.change.codeview', function(we, contents) {
+  if (we.namespace === 'change.codeview') {
+    console.log('code view changed:', contents);
+  }
+});
+{% endhighlight %}
+
+### onApplyCustomStyle
+
+`onApplyCustomStyle($target, context, onFormatBlock, tagName)`
+
+Replaces what happens when a style is applied to a block, with the style dropdown or `formatBlock`. Nothing is formatted unless you call `onFormatBlock(tagName, $target)`. `$target` is the clicked item, or undefined. There is no jQuery event for it, and `this` is the editor module.
+
+{% highlight javascript %}
+$('#summernote').summernote({
+  callbacks: {
+    onApplyCustomStyle: function($target, context, onFormatBlock, tagName) {
+      // use h2 instead of h1
+      onFormatBlock(tagName.toLowerCase() === 'h1' ? 'h2' : tagName, $target);
+    }
+  }
+});
+{% endhighlight %}
+
+### onBeforeCommand
+
+`onBeforeCommand(contents)`
+
+Called before a command changes the content. `contents` is the HTML before the change.
+
+{% highlight javascript %}
+$('#summernote').summernote({
+  callbacks: {
+    onBeforeCommand: function(contents) {
+      console.log('before the command:', contents);
+    }
+  }
+});
+
+// summernote.before.command
+$('#summernote').on('summernote.before.command', function(we, contents) {
+  console.log('before the command:', contents);
+});
+{% endhighlight %}
 
 ### onChange
 
-- IE9-10: DOMCharacterDataModified, DOMSubtreeModified, DOMNodeInserted
-- Chrome, FF: input
+`onChange(contents, $editable)`
+
+Called when the content changes, by typing or by a command.
 
 {% highlight javascript %}
 // onChange callback
@@ -917,44 +1316,163 @@ $('#summernote').on('summernote.change', function(we, contents, $editable) {
 
 ### onChangeCodeview
 
-WIP: Need to work on an explanation
+`onChangeCodeview(contents, codable)`
+
+Called when the text of the code view changes. `contents` is that text, before it is filtered. `codable` is the jQuery object of the `<textarea>`, or the CodeMirror editor if the page uses CodeMirror. `onChange` is not called until the user leaves the code view.
+
+{% highlight javascript %}
+$('#summernote').summernote({
+  callbacks: {
+    onChangeCodeview: function(contents, codable) {
+      console.log('code view changed:', contents);
+    }
+  }
+});
+{% endhighlight %}
+
+The event is `summernote.change.codeview`. Its handler [also runs for `summernote.change`](#event-names-overlap).
+
+### onCodeviewToggled
+
+`onCodeviewToggled()`
+
+Called after the code view was opened or closed with its button or `codeview.toggle`.
+
+{% highlight javascript %}
+$('#summernote').summernote({
+  callbacks: {
+    onCodeviewToggled: function() {
+      console.log('code view is open:', $(this).summernote('codeview.isActivated'));
+    }
+  }
+});
+
+// summernote.codeview.toggled
+$('#summernote').on('summernote.codeview.toggled', function() {
+  console.log('code view is open:', $(this).summernote('codeview.isActivated'));
+});
+{% endhighlight %}
+
+### onCreateLink
+
+`onCreateLink(url)`
+
+Changes the URL of a link that is made with the link dialog or `createLink`. Return the URL to use. Unlike the others, this is an option of its own and does **not** go into `callbacks`.
+
+It gets the URL as it was entered and replaces the completion of the editor, so it has to add `mailto:` or a scheme itself. This example adds `https://` instead of `http://`:
+
+{% highlight javascript %}
+$('#summernote').summernote({
+  onCreateLink: function(url) {
+    if (/^([a-z][a-z0-9+.-]*:|#|\/)/i.test(url)) {
+      return url;
+    }
+    return (/^[^\s\/@]+@[^\s\/@]+$/.test(url) ? 'mailto:' : 'https://') + url;
+  }
+});
+{% endhighlight %}
+
+### onDestroy
+
+`onDestroy(context)`
+
+Called when the editor is destroyed. `reset` calls it as well, because it creates the modules again.
+
+{% highlight javascript %}
+$('#summernote').summernote({
+  callbacks: {
+    onDestroy: function(context) {
+      console.log('editor is destroyed', context);
+    }
+  }
+});
+
+// summernote.destroy
+$('#summernote').on('summernote.destroy', function(we, context) {
+  console.log('editor is destroyed', context);
+});
+{% endhighlight %}
 
 ### onDialogShown
 
-WIP: Need to work on an explanation
+`onDialogShown()`
+
+Called when the link, image, video or help dialog was opened. It does not tell which one.
+
+{% highlight javascript %}
+$('#summernote').summernote({
+  callbacks: {
+    onDialogShown: function() {
+      console.log('a dialog is open');
+    }
+  }
+});
+
+// summernote.dialog.shown
+$('#summernote').on('summernote.dialog.shown', function() {
+  console.log('a dialog is open');
+});
+{% endhighlight %}
+
+### onDisable
+
+`onDisable(disabled)`
+
+Called when the editor is disabled, with `true`, and when it is enabled, with `false`.
+
+{% highlight javascript %}
+$('#summernote').summernote({
+  callbacks: {
+    onDisable: function(disabled) {
+      console.log(disabled ? 'editor is disabled' : 'editor is enabled');
+    }
+  }
+});
+
+// summernote.disable
+$('#summernote').on('summernote.disable', function(we, disabled) {
+  console.log(disabled ? 'editor is disabled' : 'editor is enabled');
+});
+{% endhighlight %}
 
 ### onEnter
+
+`onEnter(event)`
+
+Called when Enter is pressed. Call `event.preventDefault()` to stop the new paragraph.
 
 {% highlight javascript %}
 // onEnter callback
 $('#summernote').summernote({
   callbacks: {
-    onEnter: function() {
+    onEnter: function(e) {
       console.log('Enter/Return key pressed');
     }
   }
 });
 
 // summernote.enter
-$('#summernote').on('summernote.enter', function() {
+$('#summernote').on('summernote.enter', function(we, e) {
   console.log('Enter/Return key pressed');
 });
 {% endhighlight %}
 
 ### onFocus, onBlur, onBlurCodeview
 
+`onFocus(event)` and `onBlur(event)` are called when the editing area gets or loses the focus.
+
 {% highlight javascript %}
 // onFocus callback
 $('#summernote').summernote({
   callbacks: {
-    onFocus: function() {
+    onFocus: function(e) {
       console.log('Editable area is focused');
     }
   }
 });
 
 // summernote.focus
-$('#summernote').on('summernote.focus', function() {
+$('#summernote').on('summernote.focus', function(we, e) {
   console.log('Editable area is focused');
 });
 {% endhighlight %}
@@ -963,118 +1481,153 @@ $('#summernote').on('summernote.focus', function() {
 // onBlur callback
 $('#summernote').summernote({
   callbacks: {
-    onBlur: function() {
+    onBlur: function(e) {
       console.log('Editable area loses focus');
     }
   }
 });
 
 // summernote.blur
-$('#summernote').on('summernote.blur', function() {
+$('#summernote').on('summernote.blur', function(we, e) {
   console.log('Editable area loses focus');
 });
 {% endhighlight %}
+
+`onBlurCodeview(contents, event)` is called when the code view loses the focus. `contents` is the text of the code view.
 
 {% highlight javascript %}
 // onBlurCodeview callback
 $('#summernote').summernote({
   callbacks: {
-    onBlurCodeview: function() {
+    onBlurCodeview: function(contents, e) {
       console.log('Codeview area loses focus');
     }
   }
 });
-
-// summernote.blur.codeview
-$('#summernote').on('summernote.blur.codeview', function() {
-  console.log('Codeview area loses focus');
-});
 {% endhighlight %}
+
+The event is `summernote.blur.codeview`. Its handler [also runs for `summernote.blur`](#event-names-overlap).
 
 ### onImageLinkInsert
 
-Override insertion of image by url
+`onImageLinkInsert(url)`
+
+Replaces how an image is inserted from the URL in the image dialog. The editor inserts nothing itself.
 
 {% highlight javascript %}
-// onImageLinkInsert callback
 $('#summernote').summernote({
   callbacks: {
     onImageLinkInsert: function(url) {
-      // url is the image url from the dialog
-      $img = $('<img>').attr({ src: url })
-      $summernote.summernote('insertNode', $img[0]);
+      var $img = $('<img>').attr({ src: url, alt: '' });
+      $(this).summernote('insertNode', $img[0]);
     }
   }
 });
-
-// summernote.image.link.insert
-$('#summernote').on('summernote.image.link.insert', function(we, url) {
-  // url is the image url from the dialog
-  $img = $('<img>').attr({ src: url })
-  $summernote.summernote('insertNode', $img[0]);
-});
 {% endhighlight %}
+
+There is an event `summernote.image.link.insert`, but it fires only if this callback is set. An event handler alone does nothing.
 
 ### onImageUpload
 
-Override image upload handler(default: base64 dataURL on `IMG` tag).
-You can upload image to server or AWS S3: [more...]({{ site.repository }}/issues/72)
+`onImageUpload(files)`
+
+Replaces how image files are inserted that are selected, dropped or pasted. Without it, the editor adds them to the content as data URLs. Use it to upload the files to your server. In this example the server saves the file and answers with its URL:
 
 {% highlight javascript %}
-// onImageUpload callback
 $('#summernote').summernote({
   callbacks: {
     onImageUpload: function(files) {
-      // upload image to server and create imgNode...
-      $summernote.summernote('insertNode', imgNode);
+      var $note = $(this);
+      $.each(files, function(idx, file) {
+        var data = new FormData();
+        data.append('file', file);
+        $.ajax({
+          url: '/upload',
+          method: 'POST',
+          data: data,
+          contentType: false,
+          processData: false
+        }).done(function(url) {
+          $note.summernote('insertImage', url, file.name);
+        });
+      });
+    }
+  }
+});
+{% endhighlight %}
+
+With this callback, `maximumImageFileSize` is not checked. Check the size and type of the files yourself, on the server too. For uploads to AWS S3, see [this discussion]({{ site.repository }}/issues/72).
+
+There is an event `summernote.image.upload`, but it fires only if this callback is set. An event handler alone does nothing.
+
+### onImageUploadError
+
+`onImageUploadError(error)`
+
+Called when the editor cannot insert an image. The editor shows no message itself. `error` is one of these:
+
+- a message, if the file is larger than `maximumImageFileSize`
+- the jQuery object of the `<img>`, if the image cannot be loaded
+- undefined, if the file cannot be read
+
+{% highlight javascript %}
+$('#summernote').summernote({
+  maximumImageFileSize: 1024 * 1024, // 1 MB
+  callbacks: {
+    onImageUploadError: function(error) {
+      alert(typeof error === 'string' ? error : 'The image could not be loaded.');
     }
   }
 });
 
-// summernote.image.upload
-$('#summernote').on('summernote.image.upload', function(we, files) {
-// upload image to server and create imgNode...
-$summernote.summernote('insertNode', imgNode);
+// summernote.image.upload.error
+$('#summernote').on('summernote.image.upload.error', function(we, error) {
+  console.log('image error:', error);
 });
 {% endhighlight %}
 
-### onImageUploadError
-
-WIP: Need to work on an explanation
-
 ### onInit
 
+`onInit(layoutInfo)`
+
+Called when the editor is ready. `layoutInfo` has the parts of the editor as jQuery objects, such as `editor`, `toolbar` and `editable`.
+
 {% highlight javascript %}
-// onInit callback
 $('#summernote').summernote({
   callbacks: {
-    onInit: function() {
+    onInit: function(layoutInfo) {
       console.log('Summernote is launched');
     }
   }
 });
+{% endhighlight %}
 
-// summernote.init
-$('#summernote').on('summernote.init', function() {
+Bind the event **before** you create the editor. A handler that is bound later misses it.
+
+{% highlight javascript %}
+$('#summernote').on('summernote.init', function(we, layoutInfo) {
   console.log('Summernote is launched');
 });
+$('#summernote').summernote();
 {% endhighlight %}
 
 ### onKeyup, onKeydown
+
+`onKeyup(event)` and `onKeydown(event)`
 
 {% highlight javascript %}
 // onKeyup callback
 $('#summernote').summernote({
   callbacks: {
     onKeyup: function(e) {
-      console.log('Key is released:', e.keyCode);
+      console.log('Key is released:', e.key);
     }
   }
 });
 
 // summernote.keyup
 $('#summernote').on('summernote.keyup', function(we, e) {
-  console.log('Key is released:', e.keyCode);
+  console.log('Key is released:', e.key);
 });
 {% endhighlight %}
 
@@ -1083,20 +1636,67 @@ $('#summernote').on('summernote.keyup', function(we, e) {
 $('#summernote').summernote({
   callbacks: {
     onKeydown: function(e) {
-      console.log('Key is downed:', e.keyCode);
+      console.log('Key is pressed:', e.key);
     }
   }
 });
 
 // summernote.keydown
 $('#summernote').on('summernote.keydown', function(we, e) {
-  console.log('Key is downed:', e.keyCode);
+  console.log('Key is pressed:', e.key);
 });
 {% endhighlight %}
 
-### onMouseDown,onMouseUp
+### onMediaDelete
+
+`onMediaDelete($target, $editable)`
+
+Called after an image was removed with the button of the image popover. `$target` is the removed image. For an image in a `<figure>`, the whole figure is removed and `$target` is the parent of the image.
+
+{% highlight javascript %}
+$('#summernote').summernote({
+  callbacks: {
+    onMediaDelete: function($target, $editable) {
+      console.log('removed:', $target.attr('src'));
+    }
+  }
+});
+
+// summernote.media.delete
+$('#summernote').on('summernote.media.delete', function(we, $target, $editable) {
+  console.log('removed:', $target.attr('src'));
+});
+{% endhighlight %}
+
+It is not called when the user deletes an image with the keyboard. To delete unused files on your server, compare the saved content with the files instead.
+
+### onMousedown, onMouseup {#onmousedownonmouseup}
+
+`onMousedown(event)` and `onMouseup(event)`. Mind the spelling: `onMouseDown` and `onMouseUp` are never called.
+
+{% highlight javascript %}
+$('#summernote').summernote({
+  callbacks: {
+    onMousedown: function(e) {
+      console.log('Mouse button is pressed');
+    },
+    onMouseup: function(e) {
+      console.log('Mouse button is released');
+    }
+  }
+});
+
+// summernote.mousedown, summernote.mouseup
+$('#summernote').on('summernote.mousedown summernote.mouseup', function(we, e) {
+  console.log(e.type);
+});
+{% endhighlight %}
 
 ### onPaste
+
+`onPaste(event)`
+
+Called before the browser pastes. Call `event.preventDefault()` to stop the browser from pasting.
 
 {% highlight javascript %}
 // onPaste callback
@@ -1109,112 +1709,142 @@ $('#summernote').summernote({
 });
 
 // summernote.paste
-$('#summernote').on('summernote.paste', function(e) {
+$('#summernote').on('summernote.paste', function(we, e) {
   console.log('Called event paste');
 });
 {% endhighlight %}
 
 ### onScroll
 
-WIP: Need to work on an explanation
+`onScroll(event)`
+
+Called when the editing area scrolls. It scrolls only if its height is limited, for example with `height`.
+
+{% highlight javascript %}
+$('#summernote').summernote({
+  height: 200,
+  callbacks: {
+    onScroll: function(e) {
+      console.log('scrolled to', e.target.scrollTop);
+    }
+  }
+});
+
+// summernote.scroll
+$('#summernote').on('summernote.scroll', function(we, e) {
+  console.log('scrolled to', e.target.scrollTop);
+});
+{% endhighlight %}
 
 ## Custom button
 
-Summernote also supports custom buttons. If you want to create your own button, you can simply define and use with options.
+You can create a button of your own and add it to the toolbar or to a popover.
 
 ### Define button
 
-You can create a button object with $.summernote.ui. This buttons objects have the below properties.
+Write a function that creates the button with `$.summernote.ui.button`. These are its main options:
 
-- contents: contents to be displayed on the button
-- tooltip: tooltip text when mouse over
-- click: callback function to be called when mouse is clicked
+- `contents`: HTML of the button
+- `tooltip`: text to show when the mouse is over the button
+- `click`: function to call when the button is clicked
+- `className`: class names to add to the button
+- `codeviewKeepButton`: `true` keeps the button enabled in the code view
 
-Below codes is about simple button for inserting text 'hello'.
+This button inserts the text 'hello'.
 
 {% highlight javascript %}
-var HelloButton = function (context) {
+var HelloButton = function(context) {
   var ui = $.summernote.ui;
 
   // create button
   var button = ui.button({
-    contents: '<i class="fa fa-child"/> Hello',
+    contents: '<i class="note-icon-pencil"></i> Hello',
     tooltip: 'hello',
-    click: function () {
+    click: function() {
       // invoke insertText method with 'hello' on editor module.
       context.invoke('editor.insertText', 'hello');
     }
   });
 
   return button.render(); // return button as jquery object
-}
+};
 {% endhighlight %}
-
-You can see `render()` which returns jquery object as button.
 
 ### Using button with options
 
-Let's learn how to use the button on toolbar.
-
-First, you can define buttons with option named `buttons` which is a set of key-value. You can define custom button on toolbar options.
+Give the button a name in the `buttons` option, and use that name in the `toolbar` option.
 
 {% highlight javascript %}
 $('.summernote').summernote({
-toolbar: [
-['mybutton', ['hello']]
-],
+  toolbar: [
+    ['mybutton', ['hello']]
+  ],
 
-buttons: {
-hello: HelloButton
-}
+  buttons: {
+    hello: HelloButton
+  }
 });
 {% endhighlight %}
 
-You can also use custom button on `popover` in the same way.
+This toolbar has only the new button. To keep the default buttons, add your group to them:
+
+{% highlight javascript %}
+$('.summernote').summernote({
+  toolbar: $.summernote.options.toolbar.concat([
+    ['mybutton', ['hello']]
+  ]),
+
+  buttons: {
+    hello: HelloButton
+  }
+});
+{% endhighlight %}
+
+You can use the button in the `popover` option in the same way.
 
 ## Custom icons
 
-Summernote supports the usage of your own custom icons. You can e.g. use SVG based icons instead of the default ones.
+You can replace the icons of the editor with your own, for example with SVG.
 
 ### Define your own icons
 
-If you want to override the default icons, configure summernote like this:
+Set the icons with the `icons` option. A value is a class name, or HTML that starts with `<`. Icons that you leave out keep their default. The names are in [settings.ts]({{ site.repository }}/blob/v{{ site.version }}/src/js/settings.ts).
 
 {% highlight javascript %}
 $('.summernote').summernote({
   icons: {
-  align: '<svg [...]>[...]</svg>',
-  // [...]
+    bold: '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1h5a3 3 0 0 1 2 5 3.5 3.5 0 0 1-2 7H3z"/></svg>',
+    italic: 'my-icon my-icon-italic'
   }
 });
 {% endhighlight %}
 
 ## Module system
 
-For supporting expandable features, summernote was assembled by module system. This module system was built inspired by spring framework.
+Summernote is made of modules. You can add your own.
 
 ### Key terms
 
-- Module: Module is a component.
-- Context: Context is a kind of container. It has modules and editor's states.
-- Renderer: Renderer is a function for creating element.
-- UI: UI is a set of renderers to build ui elements.
+- Module: a part of the editor, such as the toolbar or the link dialog.
+- Context: one editor. It holds the modules, the options and the elements of the editor.
+- Renderer: a function that creates an element.
+- UI: the renderers for buttons, dropdowns, dialogs and so on.
 
 ### Module
 
-Module is a component for implementing feature and it has lifecycle. Module also has helper methods or methods related with lifecycle.
+A module is a function that gets the context. It is called with `new`, so it adds its methods to `this`. The editor calls the three methods below, if the module has them.
 
 #### initialize
 
-This method will be called when editor is initialized by $('..').summernote();. You can attach events and created elements on editor elements(eg, editable, ...).
+Called when the editor is created. Add elements and events here.
 
 {% highlight javascript %}
-this.initialize = function () {
+this.initialize = function() {
   // create button
   var button = ui.button({
     className: 'note-btn-bold',
-    contents: '<i class="fa fa-bold">',
-    click: function (e) {
+    contents: '<i class="note-icon-bold"></i>',
+    click: function(e) {
       context.invoke('editor.bold'); // invoke bold method of a module named editor
     }
   });
@@ -1222,129 +1852,118 @@ this.initialize = function () {
   // generate jQuery element from button instance.
   this.$button = button.render();
   $toolbar.append(this.$button);
-}
+};
 {% endhighlight %}
 
 #### destroy
 
-This method will be called when editor is destroyed by $('..').summernote('destroy'); You should detach events and remove elements on `initialize`.
+Called when the editor is destroyed. Remove what `initialize` added.
 
 {% highlight javascript %}
-this.destroy = function () {
+this.destroy = function() {
   this.$button.remove();
   this.$button = null;
-}
+};
 {% endhighlight %}
 
 #### shouldInitialize
 
-This method is used for deciding whether module will be initialized or not.
+Called before `initialize`. If it returns `false`, the module is not used. For example, the popover of the air mode does this:
 
 {% highlight javascript %}
-// AirPopover's shouldInitialize
-this.shouldInitialize = function () {
-  return options.airMode && !list.isEmpty(options.popover.air);
+this.shouldInitialize = function() {
+  return context.options.airMode && !$.summernote.lists.isEmpty(context.options.popover.air);
 };
 {% endhighlight %}
 
-Below are full codes of AutoLink module.
+#### A complete module {#complete-module}
+
+This module adds a bold button at the end of the toolbar. `hello` is a method that you can call from outside.
 
 {% highlight javascript %}
-// Module Name is AutoLink
 // @param {Object} context - states of editor
-var AutoLink = function (context) {
+var MyModule = function(context) {
+  // layoutInfo has the elements of the editor
+  // (note, editor, toolbar, editingArea, editable, codable, statusbar)
+  var $toolbar = context.layoutInfo.toolbar;
 
-// you can get current editor's elements from layoutInfo
-var layoutInfo = context.layoutInfo;
-var $editor = layoutInfo.editor;
-var $editable = layoutInfo.editable;
-var $toolbar = layoutInfo.toolbar;
+  // ui is a set of renderers to build ui elements.
+  var ui = $.summernote.ui;
 
-// ui is a set of renderers to build ui elements.
-var ui = $.summernote.ui;
+  this.shouldInitialize = function() {
+    return !context.options.airMode;
+  };
 
-// this method will be called when editor is initialized by $('..').summernote();
-// You can attach events and created elements on editor elements(eg, editable, ...).
-this.initialize = function () {
-  // create button
-  var button = ui.button({
-    className: 'note-btn-bold',
-    contents: '<i class="fa fa-bold">',
-    click: function (e) {
-      // invoke bold method of a module named editor
-      context.invoke('editor.bold');
-    }
-  });
+  this.initialize = function() {
+    var button = ui.button({
+      className: 'note-btn-bold',
+      contents: '<i class="note-icon-bold"></i>',
+      click: function(e) {
+        context.invoke('editor.bold');
+      }
+    });
 
-  // generate jQuery element from button instance.
-  this.$button = button.render();
-  $toolbar.append(this.$button);
-}
+    this.$button = button.render();
+    $toolbar.append(this.$button);
+  };
 
-  // this method will be called when editor is destroyed by $('..').summernote('destroy');
-  // You should detach events and remove elements on `initialize`.
-  this.destroy = function () {
+  this.destroy = function() {
     this.$button.remove();
     this.$button = null;
-  }
+  };
+
+  this.hello = function(name) {
+    context.invoke('editor.insertText', 'hello ' + name);
+  };
 };
 {% endhighlight %}
 
-For more module examples: [modules]({{ site.repository }}/tree/main/src/js/base/module)
+For more examples, see the [built-in modules]({{ site.repository }}/tree/v{{ site.version }}/src/js/module).
 
 ### Module with options
 
-You can define custom module with options.
+Add your module with the `modules` option. The option replaces all the built-in modules, so start from the defaults. With only `modules: { myModule: MyModule }`, the editor would be empty and have none of the default buttons.
 
 {% highlight javascript %}
-$(".summernote").summernote({
-  modules: {
+$('.summernote').summernote({
+  modules: $.extend({}, $.summernote.options.modules, {
     myModule: MyModule
-  }
+  })
 });
 {% endhighlight %}
 
-You can called module's method with external API.
+Call a method of the module with the name of the module.
 
 {% highlight javascript %}
-$(".summernote").summernote("myModule.method", 'hello');
+$('.summernote').summernote('myModule.hello', 'world');
 {% endhighlight %}
 
 ### Plugin
 
-Plugin is a kind of external module. You can also define your own module with plugin.
+A plugin is a module that every editor on the page gets. Add it to `$.summernote.plugins` before you create the editors.
 
 {% highlight javascript %}
 // src/mymodule.js
 $.extend($.summernote.plugins, {
-  myModule: function (context) {
+  myModule: function(context) {
     // define module
     // ...
   }
 });
 {% endhighlight %}
 
-Below link is a example of external module.
+See [plugin-hello]({{ site.repository }}/blob/v{{ site.version }}/public/plugin/hello/summernote-ext-hello.js) for a complete plugin.
 
-- [plugin-hello](https://github.com/summernote/summernote/blob/v0.7.0/examples/plugin-hello.html)
-
-> ##### Plugin was redesigned by new module system after `v0.7.0`
->
-> Old plugin was hard to control editor states(eg, range, layout so on). After v0.7.0 plugin is redesigned by new module system. It is exactly same with module except surrounding module pattern.
+Plugins for versions before v0.7.0 were written in another way and do not work with later versions.
+{: #plugin-was-redesigned-by-new-module-system-after-v070}
 
 ## Modules
 
 ### Notification / Information Area
 
-Summernote allows to add Notifications with Contextual Colouring to indicate the type of Notifcation, or to use the area for Informational Purposes.
+The editor has an area for messages, `.note-status-output`. It is below the editing area, in air mode too. It is hidden while it is empty.
 
-The area appears at the bottom of Summernote when used in Normal Mode, and at the top of the editing area when Summernote is used in Air Mode.
-
-To use the Notifcation area is simple and is useable by targetting the area using it's class name `.note-status-output`.
-
-Notification elements can use any markup, but we've added some styling along the lines of Bootstrap's Alerts. For e.g. to produce an Error or Danger alert you can use `<div class="alert alert-danger">This is an error</div>`. You can also use `alert-info`, `alert-warning`, `alert-success` and `alert-danger`.
-
-You can add the above message using jQuery or other Javascript method by targetting the output element, like (using jQuery):
+The area can contain any HTML. It has styles for the alerts of Bootstrap: `alert-info`, `alert-success`, `alert-warning` and `alert-danger`.
 
 {% highlight javascript %}
 $('.note-status-output').html(
@@ -1354,7 +1973,9 @@ $('.note-status-output').html(
 );
 {% endhighlight %}
 
-If you want to display just Informational Text, you can also add Text without the Alert if you wish.
+This selector finds the areas of all the editors on the page. For one editor, use `$('#summernote').next('.note-editor').find('.note-status-output')`.
+
+For plain text, leave out the alert.
 
 {% highlight javascript %}
 $('.note-status-output').html(
@@ -1362,6 +1983,6 @@ $('.note-status-output').html(
 );
 {% endhighlight %}
 
-You can also place text to the right side by placing the Text within an element such as `div`, `span` or `small` and including the class `.pull-right`.
+To move text to the right, put it in an element with the class `pull-right`. To color it, use `text-muted`, `text-primary`, `text-success`, `text-info`, `text-warning` or `text-danger`.
 
-You can also use Contextual Colours for your text using the classes `text-muted`, `text-primary`, 'text-success', `text-info`, `text-warning` and `text-danger`.
+The editor uses the area too, and clears it when the font changes.

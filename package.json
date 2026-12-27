@@ -1,0 +1,16 @@
+{
+  "name": "summernote-homepage",
+  "private": true,
+  "description": "Checks of the Summernote website",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "playwright test --config test/playwright.config.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "axe-core": "4.14.1"
+  }
+}
