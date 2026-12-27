@@ -1,43 +1,47 @@
 <p>
-  Summernote v{{ site.version }} · Created and Maintained by
-  <a href="https://github.com/{{ site.github_username }}">Summernote team</a
-  >.<br />Based on <a href="http://getbootstrap.com">Bootstrap</a> and
-  <a href="http://jquery.com">jQuery</a>.<br />Summernote distributed under the
-  MIT license.
+  Summernote v{{ site.version }} · Created and maintained by the
+  <a href="https://github.com/{{ site.github_username }}">Summernote team</a>.<br />
+  Based on <a href="https://getbootstrap.com">Bootstrap</a> and
+  <a href="https://jquery.com">jQuery</a>. Distributed under the MIT license.
 </p>
 <p>
   <a href="{{ site.repository }}">GitHub</a> ·
   <a href="https://discord.gg/7A64GBKwyu">Discord</a>
 </p>
 <script>
-  if (
-    localStorage &&
-    localStorage.getItem &&
-    localStorage.getItem("github_expire") &&
-    localStorage.getItem("github_expire") > new Date().getTime()
-  ) {
-    $(".github").text((+localStorage.getItem("github_star")).toLocaleString());
-  } else {
-    $.getJSON(
-      "https://api.github.com/repos/summernote/summernote",
-      function (d) {
-        if (localStorage && localStorage.setItem) {
-          localStorage.setItem("github_star", d.stargazers_count);
-          localStorage.setItem(
-            "github_expire",
-            new Date().getTime() + 10 * 60 * 1000 /*10 mins*/
-          );
-        }
-        $(".github").text(d.stargazers_count.toLocaleString());
+  // Star count in the header. The link says "GitHub" until there is a count.
+  $(function () {
+    function show(stars) {
+      if (stars > 0) {
+        $(".github").html(
+          stars.toLocaleString("en") +
+            '<span class="sr-only"> stars on GitHub</span>'
+        );
       }
-    ).fail(function () {
-      if (
-        localStorage &&
-        localStorage.getItem &&
-        localStorage.getItem("github_star")
-      ) {
-        $(".github").text(localStorage.getItem("github_star").toLocaleString());
-      }
-    });
-  }
+    }
+
+    // Storage throws when the browser blocks it.
+    var saved = {};
+    try {
+      saved.stars = Number(localStorage.getItem("github_star"));
+      saved.expire = Number(localStorage.getItem("github_expire"));
+    } catch (e) {}
+
+    if (saved.expire > Date.now()) {
+      show(saved.stars);
+      return;
+    }
+
+    $.getJSON("https://api.github.com/repos/summernote/summernote")
+      .done(function (repo) {
+        show(repo.stargazers_count);
+        try {
+          localStorage.setItem("github_star", repo.stargazers_count);
+          localStorage.setItem("github_expire", Date.now() + 10 * 60 * 1000);
+        } catch (e) {}
+      })
+      .fail(function () {
+        show(saved.stars);
+      });
+  });
 </script>

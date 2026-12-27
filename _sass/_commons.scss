@@ -1,37 +1,91 @@
-/* Page container for 1000px
+/* Shared pieces
 -------------------------------------------------- */
 .page-container {
   margin-left: auto;
   margin-right: auto;
   max-width: 1000px;
+
+  @media screen and (max-width: $screen-width-sm) {
+    max-width: none;
+    padding-left: $page-gutter;
+    padding-right: $page-gutter;
+  }
 }
 
-.btn-important {
+a {
+  color: $sea;
+
+  &:hover,
+  &:focus {
+    color: $sea-dark;
+  }
+}
+
+/* The editor's own text areas show the caret instead. */
+:focus-visible:not(.note-editable):not(.note-codable) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+#main:focus {
+  outline: none; // focused by the skip link only
+}
+
+.skip-link {
+  position: fixed;
+  top: -100px;
+  left: 8px;
+  z-index: 1100;
+  padding: 12px 20px;
+  background: $surface;
+  color: $sea;
+
+  &:focus {
+    top: 8px;
+  }
+}
+
+.btn-important,
+.btn-plain {
   display: inline-block;
-  margin: 18px 0 41px;
   padding: 10px 20px;
-  background: #f86466;
-  border: 1px solid #f86466;
-  color: #ffffff;
+  border: 1px solid $coral;
+  border-radius: 1px;
+  background: $coral;
+  color: $surface;
   font-size: 18px;
   font-weight: bold;
-  border-radius: 1px;
 
-  &:after {
-    content: "";
-    display: inline-block;
-    @include at2x('/img/img_sub_download');
-    width: 14px;
-    height: 16px;
-    background-repeat: no-repeat;
-    background-size: 14px 16px;
-    vertical-align: middle;
-    margin-left: 10px;
-  }
-
-  &:hover {
-    color: #ffffff;
-    background-color: #df5a5c;
+  &:hover,
+  &:focus {
+    border-color: $coral-dark;
+    background: $coral-dark;
+    color: $surface;
     text-decoration: underline;
+  }
+}
+
+.btn-important:after {
+  content: "";
+  display: inline-block;
+  @include at2x('/img/img_sub_download');
+  width: 14px;
+  height: 16px;
+  background-repeat: no-repeat;
+  background-size: 14px 16px;
+  vertical-align: middle;
+  margin-left: 10px;
+}
+
+.btn-plain {
+  border-color: $surface;
+  background: $surface;
+  color: $sea;
+
+  &:hover,
+  &:focus {
+    border-color: $canvas;
+    background: $canvas;
+    color: $sea-dark;
   }
 }
