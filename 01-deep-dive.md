@@ -48,8 +48,6 @@ An object or array that you pass replaces the whole default value. For example, 
 
 ### Editor {#options-editor}
 
-<div class="table-responsive" markdown="1">
-
 | Option | Type | Default | Meaning |
 |---|---|---|---|
 | `width` | Number or String | `null` | Width of the editor in pixels. Not used in air mode. |
@@ -70,13 +68,8 @@ An object or array that you pass replaces the whole default value. For example, 
 | `historyLimit` | Number | `200` | Maximum number of undo steps. |
 | `recordEveryKeystroke` | Boolean | `false` | Record an undo step for every key instead of for a stretch of typing. |
 | `textareaAutoSync` | Boolean | `true` | Has no effect in 0.10.0. A `<textarea>` always gets the content of its editor. |
-{: .table}
-
-</div>
 
 ### Toolbar and popovers {#options-toolbar}
-
-<div class="table-responsive" markdown="1">
 
 | Option | Type | Default | Meaning |
 |---|---|---|---|
@@ -92,13 +85,8 @@ An object or array that you pass replaces the whole default value. For example, 
 | `tooltip` | Boolean or String | `'auto'` | Show tooltips on buttons. `'auto'` shows them except on touch devices. |
 | `container` | Selector, Element or jQuery | `null` | Where to add popovers, tooltips and dialogs. `null` means the editor. |
 | `codeviewKeepButton` | Boolean | `false` | Has no effect as an option of the editor. Set it on a [button of your own](#define-button) to keep that button enabled in the code view. |
-{: .table}
-
-</div>
 
 ### Styles, fonts and tables {#options-styles}
-
-<div class="table-responsive" markdown="1">
 
 | Option | Type | Default | Meaning |
 |---|---|---|---|
@@ -115,13 +103,8 @@ An object or array that you pass replaces the whole default value. For example, 
 | `colorButton` | Object | `{ foreColor: '#000000', backColor: '#FFFF00' }` | The colors that the color button applies at first. |
 | `tableClassName` | String or Array | `'table table-bordered'` | Class names of a new table. |
 | `insertTableMaxSize` | Object | `{ col: 10, row: 10 }` | Largest table that the table button offers. |
-{: .table}
-
-</div>
 
 ### Links, images and dialogs {#options-links}
-
-<div class="table-responsive" markdown="1">
 
 | Option | Type | Default | Meaning |
 |---|---|---|---|
@@ -137,13 +120,8 @@ An object or array that you pass replaces the whole default value. For example, 
 | `disableResizeImage` | Boolean | not set | Do not resize images by dragging their corner. |
 | [`dialogsInBody`](#dialogs) | Boolean | `false` | Add the dialogs to `<body>` instead of the editor. |
 | [`dialogsFade`](#dialogs) | Boolean | `false` | Fade the dialogs in and out. |
-{: .table}
-
-</div>
 
 ### Keyboard and typing {#options-keyboard}
-
-<div class="table-responsive" markdown="1">
 
 | Option | Type | Default | Meaning |
 |---|---|---|---|
@@ -157,13 +135,8 @@ An object or array that you pass replaces the whole default value. For example, 
 | [`hintSelect`](#hints-and-replacements) | String | `'after'` | Where the caret goes: at the end of the inserted hint (`'after'`), or outside of it (`'next'`). |
 | [`hintDirection`](#hints-and-replacements) | String | `'bottom'` | Show the hints at the `'bottom'` or at the `'top'` of the text. |
 | [`replace`](#hints-and-replacements) | Object | not set | Replace words while typing. |
-{: .table}
-
-</div>
 
 ### Code view {#options-codeview}
-
-<div class="table-responsive" markdown="1">
 
 | Option | Type | Default | Meaning |
 |---|---|---|---|
@@ -174,21 +147,13 @@ An object or array that you pass replaces the whole default value. For example, 
 | [`codeviewIframeWhitelistSrcBase`](#xss-protection-for-codeview) | Array | 10 video and social media hosts | The default hosts. Replace it to allow fewer. |
 | `codemirror` | Object | `{ mode: 'text/html', htmlMode: true, lineNumbers: true }` | Options of CodeMirror 5, if the page loads it. |
 | `prettifyHtml` | Boolean | not set | Add line breaks between blocks in the code view, and remove all line breaks when leaving it. |
-{: .table}
-
-</div>
 
 ### Extensions {#options-extensions}
-
-<div class="table-responsive" markdown="1">
 
 | Option | Type | Default | Meaning |
 |---|---|---|---|
 | [`callbacks`](#callbacks) | Object | `{}` | Functions to call on events of the editor. |
 | [`modules`](#module-with-options) | Object | the built-in modules | The modules of the editor. |
-{: .table}
-
-</div>
 
 <div id="customization"></div>
 
