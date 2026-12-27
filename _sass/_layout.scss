@@ -1,226 +1,221 @@
-/* Fixed header
+/* Page
 -------------------------------------------------- */
-html {
-  position: relative;
-  min-height: 100%;
+:root {
+  --focus: #{$focus};
+  --header-height: #{$header-height};
+
+  @media screen and (max-width: $screen-width-sm) {
+    --header-height: #{$header-height-xs};
+  }
 }
 
-$grid-color: rgba(218, 224, 232, 0.5);
+html {
+  /* The bar is fixed: keep link targets and focused elements out from under it */
+  scroll-padding-top: var(--header-height);
+}
 
 body {
-  margin-top: $header-height;
-  background: rgb(240, 243, 249);
+  padding-top: var(--header-height);
+  background-color: $canvas;
   @include at2x('/img/img_bg_pattern');
   background-size: 10px 10px;
+  color: $text;
 }
 
-.fix-navbar {
-  margin-bottom: 0;
-  padding-top: 15px;
-  height: $header-height;
-  background-color: rgba(63, 198, 247, 0.9);
-  border: 0;
-  border-radius: 0;
-  @media screen and (max-width: $screen-width-sm) {
-    padding: 15px 2%;
-  }
-  @media screen and (max-width: $screen-width-xs) {
-    height: $header-height-xs;
-    padding: 0;
-    background-color: transparent;
-
-    .navbar-toggle {
-      float: left;
-      margin-left: 15px;
-      background-color: transparent;
-      border: none;
-      padding: 10px 0;
-      height: 34px;
-      @include transition(background-image 0.4s ease);
-      .icon-bar {
-        background-color: #fff;
-        width: 20px
-      }
-      &.in {
-        @include img('/img/m_gnb_close', 34px, 34px);
-        margin-left: 8px;
-        .icon-bar {
-          display: none;
-        }
-      }
-    }
-
-    .navbar-header {
-      background-color: rgba(63, 198, 247, 0.9);
-      padding-top: 1px;
-      position: relative;
-      z-index: 9999;
-    }
-
-    .collapse {
-      border: none;
-      background-color: #000;
-      opacity: 0.88;
-      max-height: 2000px;
-      height: 2000px;
-      width: 80%;
-      margin-left: -90%;
-      display: block;
-      position: absolute;
-      z-index: 9000;
-      margin-top: -$header-height-xs;
-      padding-top: $header-height-xs;
-      @include transition(margin-left 0.4s ease-in-out);
-
-      .navbar-nav {
-        margin-top: 28px;
-        & > li > a {
-          color: #fff !important;
-          font-size: 25px;
-          padding: 25px 22px;
-
-          &:hover {
-            color: #35c2f5 !important;
-          }
-        }
-      }
-      .header-social {
-        display: none;
-      }
-    }
-  }
+/* Bar
+-------------------------------------------------- */
+.site-header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1030;
+  height: var(--header-height);
+  background-color: $sea;
+  color: $surface;
+  --focus: #{$surface};
 }
 
-.fix-header-brand {
-  padding-left: 0;
-}
-
-.header-page-container {
-  margin-top: 10px;
-  font-weight: 200;
-  @media screen and (max-width: $screen-width-xs) {
-    margin-top: 0;
-  }
-}
-
-.header-page-link {
-  font-size: 18px;
-  color: #c6f3ff !important;
-
+.site-nav a,
+.github {
+  &,
   &:hover,
   &:focus {
-    color: #fff !important;
+    color: $surface;
   }
 }
 
-.header-bi {
+.site-header-inner {
+  display: flex;
+  align-items: center;
+  height: 100%;
+}
+
+.site-brand {
+  flex: none;
   @include img('/img/img_gnb_bi', 132px, 16px);
-  margin-top: 15px;
-  margin-right: 25px;
+  margin-right: 24px;
   background-repeat: no-repeat;
-  @include img_media('/img/m_gnb_bi', 120px, 34px, $screen-width-xs);
-  @media screen and (max-width: $screen-width-xs) {
-    position: absolute;
-    left: 50%;
-    margin-left: -60px;
+}
+
+.site-menu {
+  display: flex;
+  flex: 1;
+  align-items: center;
+}
+
+.site-nav {
+  flex: 1;
+
+  ul {
+    display: flex;
+    margin: 0;
     padding: 0;
+    list-style: none;
+  }
+
+  a {
+    display: block;
+    padding: 12px;
+    font-size: 17px;
+    white-space: nowrap;
+  }
+
+  a:hover,
+  .current {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 6px;
+  }
+}
+
+/* The results of a search open on white */
+.header-search a {
+  --focus: #{$focus};
+}
+
+.github {
+  margin-left: 16px;
+  padding: 11px 0;
+  font-size: 15px;
+  line-height: 22px;
+  white-space: nowrap;
+
+  &:before {
+    content: "";
+    display: inline-block;
+    @include at2x('/img/img_gnb_github_over');
+    width: 22px;
+    height: 22px;
+    background-repeat: no-repeat;
+    background-size: 22px 22px;
+    vertical-align: bottom;
+    margin-right: 4px;
+  }
+}
+
+.menu-toggle,
+.header-download {
+  display: none;
+}
+
+/* Bar and menu on small screens
+-------------------------------------------------- */
+@media screen and (max-width: $screen-width-sm) {
+  .site-header-inner {
+    justify-content: space-between;
+    padding: 0 8px;
+  }
+
+  .site-brand {
+    @include img('/img/m_gnb_bi', 120px, 34px);
+    margin-right: 0;
+  }
+
+  .menu-toggle {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+
+  .menu-toggle-bar {
+    width: 20px;
+    height: 2px;
+    background: $surface;
+
+    & + & {
+      margin-top: 4px;
+    }
+  }
+
+  .menu-open .menu-toggle-bar {
+    &:nth-child(1) { transform: translateY(6px) rotate(45deg); }
+    &:nth-child(2) { visibility: hidden; }
+    &:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
+  }
+
+  .header-download {
+    display: block;
+    width: 44px;
+    height: 44px;
+    @include at2x('/img/m_gnb_download');
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: 34px 34px;
+  }
+
+  .site-menu {
+    display: block;
+    position: fixed;
+    top: var(--header-height);
+    bottom: 0;
+    left: 0;
+    width: 86%;
+    max-width: 360px;
+    padding: 16px 20px 40px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background-color: $sea-dark;
+    /* Hidden, so that the links of a closed menu cannot take the focus */
+    visibility: hidden;
+    transform: translateX(-100%);
+
+    @media (prefers-reduced-motion: no-preference) {
+      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.3s;
+    }
+  }
+
+  .menu-open .site-menu {
+    visibility: visible;
+    transform: none;
+  }
+
+  .site-nav {
     margin-top: 8px;
-  }
-}
 
-.ir {
-  border:0;
-  font: 0/0 a;
-  text-shadow: none;
-  color: transparent;
-  background-color: transparent;
-}
-
-.show-grid {
-  margin-bottom: 15px;
-}
-
-.navbar-default {
-  .header-social > li > a,
-  .header-social > li > a:visited {
-    font-size: 15px;
-    color: #c6f3ff;
-  }
-  .header-social > li > a:hover,
-  .header-social > li > a:focus {
-    color: #fff;
-  }
-
-  .navbar-toggle:hover,
-  .navbar-toggle:focus {
-    background-color: transparent;
-  }
-}
-
-.header-social {
-  .twitter {
-    line-height: 22px;
-    &:before {
-      content: "";
-      display: inline-block;
-      @include at2x('/img/img_gnb_twitter');
-      width: 22px;
-      height: 22px;
-      background-repeat: no-repeat;
-      background-size: 22px 22px;
-      vertical-align: bottom;
-      margin-right: 2px;
+    ul {
+      display: block;
     }
-    @media screen and (max-width: 880px) {
-      width: 22px;
-      position: relative;
-      left: -9000px;
-      &:before {
-        position: relative;
-        left: 8980px;
-      }
+
+    a {
+      padding: 14px 0;
+      font-size: 22px;
     }
-    &:hover {
-      &:before {
-        @include at2x('/img/img_gnb_twitter_over');
-      }
-    }
+  }
+
+  .header-search {
+    margin: 16px 0;
   }
 
   .github {
-    line-height: 22px;
-    &:before {
-      content: "";
-      display: inline-block;
-      @include at2x('/img/img_gnb_github');
-      width: 22px;
-      height: 22px;
-      background-repeat: no-repeat;
-      background-size: 22px 22px;
-      vertical-align: bottom;
-      margin-right: 2px;
-    }
-    &:hover {
-      &:before {
-        @include at2x('/img/img_gnb_github_over');
-      }
-    }
-  }
-}
-
-/* header download button for small screen
--------------------------------------------------- */
-#download {
-  display: none;
-  @media screen and (max-width: $screen-width-xs) {
-    position: absolute;
-    padding: 0;
-    top: 8px;
-    right: 8px;
-    display: block;
-  }
-
-  .img-mobile-download {
-    @include img('/img/m_gnb_download', 34px, 34px);
+    display: inline-block;
+    margin-left: 0;
+    font-size: 17px;
   }
 }
