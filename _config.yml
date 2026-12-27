@@ -30,6 +30,7 @@ exclude:
   - DESIGN.md
   - PRODUCT.md
   - README.md
+  - tasks
   - Gemfile
   - Gemfile.lock
   - node_modules
