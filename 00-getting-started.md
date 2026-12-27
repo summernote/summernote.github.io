@@ -104,12 +104,16 @@ In a <code>form</code>, use a <code>textarea</code> with a <code>name</code>. Su
 </form>
 {% endhighlight %}
 
-To include what is in an open code view, set the value when the form is submitted:
+To include what is in an open code view, close the code view when the form is submitted. This also applies the [filter of the code view](/deep-dive/#xss-protection-for-codeview). Run this when the document is ready:
 
 {% highlight javascript %}
 $('form').on('submit', function() {
-  var $note = $('#summernote');
-  $note.val($note.summernote('code'));
+  $(this).find('textarea').each(function() {
+    var $note = $(this);
+    if ($note.data('summernote') && $note.summernote('codeview.isActivated')) {
+      $note.summernote('codeview.deactivate');
+    }
+  });
 });
 {% endhighlight %}
 

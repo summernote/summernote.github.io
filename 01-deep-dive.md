@@ -108,7 +108,7 @@ An object or array that you pass replaces the whole default value. For example, 
 | `styleWithCSS` | Boolean | `false` | Format text with CSS instead of tags such as `<b>` and `<font>`. |
 | [`fontNames`](#custom-fontnames) | Array | 11 common fonts | Items of the font dropdown. |
 | [`fontNamesIgnoreCheck`](#custom-fontnames) | Array | `[]` | Fonts to list without checking that they are installed. |
-| [`addDefaultFonts`](#custom-fontnames) | Boolean | `true` | Also list the font that the editing area has from the CSS of the page. |
+| [`addDefaultFonts`](#custom-fontnames) | Boolean | `true` | Also list the installed fonts of the `font-family` that the editing area has from CSS. |
 | [`fontSizes`](#custom-font-sizes) | Array | `['8', '9', '10', '11', '12', '14', '18', '24', '36']` | Items of the font size dropdown. |
 | [`fontSizeUnits`](#custom-font-size-units) | Array | `['px', 'pt']` | Items of the font size unit dropdown. |
 | [`lineHeights`](#custom-line-heights) | Array | `['1.0', '1.2', '1.4', '1.5', '1.6', '1.8', '2.0', '3.0']` | Items of the line height dropdown. |
@@ -367,7 +367,7 @@ $('#summernote').summernote({
 });
 {% endhighlight %}
 
-Summernote also adds the font of the editing area, which usually comes from the CSS of your page. Set `addDefaultFonts` to `false` to list only your own. This example lists only Arial and Arial Black:
+Summernote also adds the installed fonts of the `font-family` of the editing area. With Bootstrap, it usually comes from the CSS of your page. Set `addDefaultFonts` to `false` to list only your own. This example lists only Arial and Arial Black:
 
 {% highlight javascript %}
 $('#summernote').summernote({
@@ -457,7 +457,7 @@ $('#summernote').summernote({
 });
 {% endhighlight %}
 
-A hint can also have `template`, which returns the HTML of an item in the list, and `content`, which returns the text or node to insert. The list shows its items as HTML, even without a `template`, so escape text from users, such as names. See the [examples](/examples/) of mentions and emoji.
+A hint can also have `template`, which returns the HTML of an item in the list, and `content`, which returns the text or node to insert. The list shows its items as HTML, even without a `template`. If they contain text from users, such as names, add a `template` that returns the escaped text. Do not escape the items themselves: a string is inserted as plain text. See the [examples](/examples/) of mentions and emoji.
 
 The `replace` option replaces the last word when the user types a space, Enter, `/`, `.`, `,` or `;`. Call the callback with a string or a node to replace the word, or with nothing to keep it.
 
@@ -655,7 +655,7 @@ $('#summernote').summernote('insertText', 'hello world');
 
 A call returns what the method returns. If the selector matches several editors, only the first one is used.
 
-`code`, `destroy`, `disable`, `enable`, `isDisabled` and `reset` belong to no module. Call them without one: with `editor.` in front, they do nothing. See Getting started for [`code`](/getting-started/#get--set-code) and [`destroy`](/getting-started/#destroy).
+`code`, `destroy`, `disable`, `enable`, `isDisabled` and `reset` belong to no module. Call them without one. With `editor.` in front, they do nothing, except `editor.destroy`: it stops the editor without removing it, and the `<textarea>` no longer gets the content. See Getting started for [`code`](/getting-started/#get--set-code) and [`destroy`](/getting-started/#destroy).
 
 ### codeview
 
@@ -778,7 +778,7 @@ The editor keeps its last selection by itself. `restoreRange` selects it again a
 $('#summernote').summernote('restoreRange');
 {% endhighlight %}
 
-`saveRange` changes something only if you pass `true`: it then collapses the visible selection to its end. The range that the editor keeps stays the same, so `restoreRange` selects the old range again.
+`saveRange` changes something only if you pass `true`: it then collapses the visible selection to its end. If the editor has the focus, the range that it keeps stays the same, so `restoreRange` selects the old range again.
 
 {% highlight javascript %}
 $('#summernote').summernote('saveRange', true);
@@ -1096,7 +1096,7 @@ These methods set it to what they inserted:
 {: #when-summernote-save-a-range-with-api}
 
 - `editor.insertImage`: after the image
-- `editor.insertNode`: after the node, or at the end inside of it if it is a block such as a `<div>`
+- `editor.insertNode`: after a text node or an image, or at the end inside of any other element, such as a `<b>` or a `<div>`
 - `editor.insertText`: after the text
 - `editor.pasteHTML`: the same, for the last inserted node
 - `editor.insertHorizontalRule`: the start of the node after the rule

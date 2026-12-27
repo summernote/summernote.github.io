@@ -8,7 +8,7 @@ menu: true
 codemirror: true
 ---
 
-Run the snippets when the document is ready, as in [Getting started](/getting-started/#run-summernote). Bootstrap 5 always needs this.
+Run the snippets when the document is ready, as in [Getting started](/getting-started/#run-summernote). Bootstrap 5 always needs this. The exception is [Click to edit](#click-to-edit): its buttons call global functions, so keep that code outside of `$(document).ready`.
 
 ## Air-mode
 
@@ -173,7 +173,7 @@ $(document).ready(function() {
 
 An icon can be the name of a class or HTML. This example replaces most icons with SVG versions of [Font Awesome](https://fontawesome.com/){:target="\_blank"}. Icons that you leave out keep their default. Leave out `font`: it has to be a class name, because the color button adds a class of its own to it.
 
-These SVG files have no size of their own, so set one in your stylesheet:
+These SVG icons have no size of their own, so set one in your stylesheet:
 
 {% highlight css %}
 .svg-inline--fa {
