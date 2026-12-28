@@ -45,9 +45,9 @@ started, and find any option in Deep dive. (inferred)
   other sites. Keep them, or redirect them.
 - The site's own chrome uses Bootstrap 3 and jQuery, which the default
   Summernote build also needs.
-- The site carries Google AdSense, an Open Collective backers image and a
-  sponsor banner. Ads appear only in fixed slots (`_includes/ad.html`), never
-  over or beside the editor. Auto ads stay off in the AdSense account.
+- The site carries Google AdSense and an Open Collective backers image. Ads
+  appear only in fixed slots (`_includes/ad.html`), never over or beside the
+  editor. Auto ads stay off in the AdSense account.
 
 ## Brand Commitments
 
