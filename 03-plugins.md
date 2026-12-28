@@ -295,7 +295,7 @@ Summernote does not merge the nested options of a plugin. The plugin does it its
 - `context.memo('button.name', ...)` adds a button, as in part 3.
 - `context.invoke('module.method', ...)` calls a method of the editor or of a plugin, for example `editor.insertNode`. `context.createInvokeHandler` makes a click handler of it.
 
-`initialize` and `destroy` in parts 4 and 5 are called by Summernote. To react to events, set `this.events` as well. The [hello](https://github.com/summernote/summernote/blob/main/public/plugin/hello/summernote-ext-hello.js){:target="_blank"} plugin shows this.
+`initialize` and `destroy` in parts 4 and 5 are called by Summernote. To react to events, set `this.events` as well. The [hello](https://github.com/summernote/summernote/blob/main/packages/plugin-hello/src/summernote-ext-hello.js){:target="_blank"} plugin shows this.
 
 Parts 6 and 7 have names of our own. Commands such as `editor.insertNode` add an undo step and trigger the change event.
 

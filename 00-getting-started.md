@@ -362,7 +362,7 @@ $(document).ready(function() {
   });
 </script>
 
-See the [list of languages]({{ site.repository }}/tree/main/public/lang).
+See the [list of languages]({{ site.repository }}/tree/main/packages/lang/src).
 
 ## Integration
 
